@@ -32,6 +32,8 @@ OPERATIONS = (
 )
 
 
+# spec: CONN-ADB-MANAGER-R001
+@pytest.mark.spec("CONN-ADB-MANAGER-R001")
 @pytest.mark.parametrize(("name", "verb", "path", "arguments"), OPERATIONS)
 def test_each_operation_calls_its_endpoint(name, verb, path, arguments):
     http = MagicMock()
