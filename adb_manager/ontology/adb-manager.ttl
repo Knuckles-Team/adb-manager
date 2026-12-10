@@ -1,0 +1,22 @@
+@prefix : <https://knuckles-team.github.io/ontology/connector/adb-manager#> .
+@prefix core: <https://knuckles-team.github.io/ontology/core#> .
+@prefix kg: <http://knuckles.team/kg#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+
+# Adb Manager classes. Every class extends a core class of the parent ontology
+# through rdfs:subClassOf. The pack never imports the parent ontology. Each root
+# class names the parent catalog of an engine that serves the organization base
+# (core:) and of one that still serves the shared kg: namespace, so onboarding
+# does not refuse the pack as ONTOLOGY_ORPHAN on either engine.
+
+:AdbManagerItem a owl:Class ;
+    rdfs:subClassOf core:Concept, kg:Concept ;
+    rdfs:label "Adb Manager Item" ;
+    rdfs:comment "An item served by the Adb Manager API." .
+
+:adbManagerRelatedTo a owl:ObjectProperty ;
+    rdfs:label "Adb Manager related to" ;
+    rdfs:comment "Links a Adb Manager item to any core concept it describes." ;
+    rdfs:domain :AdbManagerItem ;
+    rdfs:range core:Concept .
