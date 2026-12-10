@@ -1,75 +1,73 @@
 # CONN-ADB-MANAGER — Implementation plan
 
-Governing spec: [spec.md](spec.md). Rows: [requirements.md](requirements.md).
-Component: Connector
-Code: ../../adb_manager/api_client.py ../../adb_manager/connector_sources.py ../../tests/
-
 ## Summary
 
-The connector serves one tool per Adb Manager API operation and declares its sources, contracts, prompts, skills and ontology as data. A fleet agent reaches it through arbora. The runtime owner is `scion-sdk`, whose `Connector` and `client_factory` this package reuses.
+This plan delivers the five rows of `CONN-ADB-MANAGER`: one MCP tool per recorded adb operation over a safely wrapped adb CLI, declared sources that roll up to the core ontology, the SDK destructive guard on the four destructive operations, and host paths kept under one host root. The live caller is the `adb-manager` console script served through the `scion_sdk.connector` entry point. The owner is the `adb_manager` package.
 
 ## Technical Context
 
-- **Language/Version**: Python 3.12–3.14
-- **Primary Dependencies**: `scion-sdk`
-- **Storage**: N/A; the connector stores nothing
-- **Testing**: pytest over a mocked client; the SDK plugin covers SDK behavior
-- **Target Platform**: Linux containers built by the pipelines images
-- **Project Type**: connector (MCP server)
-- **Performance Goals**: N/A; one provider request per call
-- **Constraints**: one tool per operation; no secret in source, logs or skills
-- **Scale/Scope**: the operations of one external system
+- Language/Version: Python 3.12 to 3.14 (`requires-python >=3.12,<3.15`).
+- Primary Dependencies: `scion-sdk[mcp]>=0.15.1,<0.16`; the adb CLI (Android platform-tools) on the serving host.
+- Storage: none — the connector holds no store; the adb server holds device state.
+- Testing: pytest under `tests/`; the pre-commit gates (connector-standard, secrets, spec, tests-fast).
+- Target Platform: Linux hosts that reach devices over USB or TLS adb.
+- Project Type: MCP connector package served through the `scion_sdk.connector` entry point.
+- Performance Goals: one adb call bounded by `ADB_MANAGER_TIMEOUT` (default 120 s); an APK install bounded at 300 s.
+- Constraints: no third-party adb library; no shell strings; no `owl:imports` in the ontology pack.
+- Scale/Scope: 21 operations, 4 declared sources, a fleet of a handful of devices.
 
 ## Constitution Check
 
-- One external system: pass. The connector wraps one provider and nothing else.
-- One tool per API operation: pass. Each operation is one public `Api` method.
-- The SDK is the only dependency: pass. `pyproject.toml` lists `scion-sdk` and the test extra.
+The constitution at `.specify/memory/constitution.md` holds. No article is violated: the connector adds no committed central file, the spec text names no third-party product, and every operation has one owner in this package.
 
 ## Project Structure
 
 ```text
-adb_manager/__init__.py                     new       Connector declaration
-adb_manager/api_client.py                   new       one method per operation and the id guard
-adb_manager/auth.py                         new       client from SDK components
-adb_manager/connector_contracts.py          new       tool use, links, locations, roles
-adb_manager/connector_sources.py            new       declared sources
-adb_manager/ontology/                       new       connector ontology
-tests/test_api_client.py                    new       bound tests
+adb_manager/
+  __init__.py               # the one Connector declaration
+  adb_cli.py                # the adb CLI transport: fixed argv, bound, validated
+  api_client.py             # one method per operation
+  auth.py                   # get_client over AdbCli.from_env
+  connector_sources.py      # the four declared sources
+  connector_contracts.py    # tool use, links, data locations, roles
+  ontology/adb-manager.ttl  # the rollup to the core namespace
+  prompts/                  # operator and steward prompts
+  skills/                   # the operations skill
+tests/
+  test_adb_cli.py test_api_client.py test_sources.py test_ontology.py
+specs/adb-manager/          # this spec
 ```
 
 ## Phase 0: Research
 
-No unknowns. [research.md](research.md) grounds each caller, contract and cross-repo row.
+Three unknowns were resolved during research and are cited in `research.md`: the `adb devices` output is tab-separated (robust for serials with spaces), `pm disable-user` exists on the oldest fleet device (API 23), and the SDK source-declaration contract accepts plain-dict `for_each` and `edges`.
 
 ## Phase 1: Design
 
-- **Owner:** adb-manager owns every row; `scion-sdk` owns the runtime.
-- **Cohesion:** one method per operation; sources and contracts are data.
-- **Dependency direction:** the package depends on `scion-sdk` only.
-- **Interface depth:** None. The tools reuse the SDK `Connector` registration; no extra abstraction layer exists.
-- **Special cases:** an empty id refuses before any request.
-- **State:** none.
-- **Environment:** Python 3.12–3.14; the tests mock the HTTP client and open no socket.
+- **Owner:** the `adb_manager` package owns the adb CLI mapping; the SDK owns tool serving, risk classification and the destructive guard.
+- **Cohesion:** one module per concern — transport (`adb_cli.py`), operations (`api_client.py`), declaration (`connector_sources.py`, `connector_contracts.py`, the ontology pack).
+- **Dependency direction:** operations depend on the transport; the transport depends on nothing but the standard library; nothing in the package depends on the SDK except the decorator and the declaration helpers.
+- **Interface depth:** none beyond the SDK's `Api` surface — the package adds one internal wrapper class (`adb_manager/adb_cli.py`, `AdbCli`) that only `adb_manager/api_client.py` calls.
+- **Special cases:** serials with spaces (TLS mDNS), the 300 s install bound, host-file checks before install and push, host paths confined to the host root, and the device-shell quoting of `shell` and `input text`.
+- **State:** the connector holds no state; every call is one subprocess and every result is shaped once.
+- **Environment:** `ADB_MANAGER_ADB` names the adb executable (default `adb` on PATH), `ADB_MANAGER_TIMEOUT` bounds one call, `ADB_MANAGER_HOST_ROOT` names the host directory every host path stays under (default the working directory).
 
 ## Phase 2: Task approach
 
-`tasks.md` holds one task line per requirement row, producer first.
+`tasks.md` holds one task per row, producer first. Rows that depend on none run in parallel. A task is checked when its `Spec:` trailer is on the default branch.
 
 ## Complexity Tracking
 
-None. No row adds a suppression, an exception or a second client.
+None. The constitution check passed.
 
 ## Build contract
 
-The repository pre-commit hooks apply (`uvx pre-commit run --all-files`). The offline suite opens no socket, and each row has a bound test that runs.
+Pure Python over the standard library and the SDK; no third-party adb library. The package declares `scion-sdk[mcp]>=0.15.1,<0.16`; the tests need only pytest. `uv.lock` is committed at the fleet revision standard and CI syncs it frozen.
 
 ## Production caller chain
 
-1. A fleet agent reaches the server through arbora over MCP.
-2. The `Connector` in `adb_manager/__init__.py` serves each public `Api` method as a tool.
-3. The SDK source lifecycle reads the declared sources and calls the read tool for each sweep.
+An MCP caller invokes `adb_manager_<operation>`; the SDK serves the tool from `Api`; each method validates the serial and arguments and runs one adb argv list through `AdbCli`; the parsed result is shaped once. The declared sources are read by the SDK runner through `load_declaration`.
 
 ## Cross-repo seams
 
-- none: the SDK components own the wire shape and the connector shares no contract with another repository.
+None. The rows depend only on the published `scion-sdk` package and the `adb` CLI on the serving host; the ontology pack and the source declaration are consumed through contracts scion-sdk and medulla already publish.

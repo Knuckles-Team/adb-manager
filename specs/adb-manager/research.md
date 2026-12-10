@@ -1,61 +1,54 @@
 # CONN-ADB-MANAGER — Research
 
-Governing spec: [spec.md](spec.md). Plan: [plan.md](plan.md).
-
 ## Grounding
 
-- Entry point: `adb_manager/__init__.py:8` declares the SDK `Connector` over `Api` and `get_client`.
-- Caller: each served tool calls `adb_manager/api_client.py:16` (`Api`).
-- Guard: `adb_manager/api_client.py:10` refuses an empty id before any request.
-- Client: `adb_manager/auth.py:10` builds the SDK-governed HTTP client.
-- Data store: none. The connector holds no store; the provider is read through `adb_manager/auth.py:18`.
-- Contract: `adb_manager/connector_contracts.py:16` declares the tool-use contracts and the typed refusal `NOT_FOUND`.
-- Source declaration: `adb_manager/connector_sources.py:7` holds the declared sources.
-- Ontology: `adb_manager/ontology/adb-manager.ttl:13` declares the connector classes.
-- Tests: `tests/test_api_client.py:13` binds row `CONN-ADB-MANAGER-R001`.
-- Existing rows: `CONN-ADB-MANAGER-R001` in [requirements.md](requirements.md).
-- Cross-repo row: `SCION-CONNECTOR-CONTROL-R019.1` (the SDK components the connector builds on).
-- Cross-repo row: `SCION-CONNECTOR-CONTROL-R025.9` (the typed `RefusalError`, not yet in a scion-sdk release; the guard raises `ValueError` until it is).
+- The adb CLI is the only transport: `adb_manager/adb_cli.py:272` runs every call as one fixed argv subprocess with stdin detached, and `adb_manager/adb_cli.py:276` bounds it (`CONN-ADB-MANAGER-R002`).
+- `adb devices` is tab-separated and `adb devices -l` is space-aligned, verified on the fleet host: the states parser splits on tabs (`adb_manager/adb_cli.py:131`) and the details parser scans for the state token (`CONN-ADB-MANAGER-R002`).
+- The serial is validated against `adb devices` before every device-targeted call (`adb_manager/adb_cli.py:301`), and device-shell arguments are quoted with `shlex.quote` (`adb_manager/adb_cli.py:57`).
+- The SDK owns tool serving and risk classification: the docstring verb line and the `@destructive_operation` decorator at `adb_manager/api_client.py:138`, `adb_manager/api_client.py:248`, `adb_manager/api_client.py:261` and `adb_manager/api_client.py:268` are the whole declaration surface (`CONN-ADB-MANAGER-R001`, `CONN-ADB-MANAGER-R004`).
+- The source declaration fans out over the device serial (`adb_manager/connector_sources.py:37`) and the ontology pack rolls every class up to the core namespace (`adb_manager/ontology/adb-manager.ttl:14`) (`CONN-ADB-MANAGER-R003`).
+- A logcat filter token that reads as an adb option is refused before the call (`adb_manager/adb_cli.py:100`) (`CONN-ADB-MANAGER-R002`).
+- Every host path resolves under the host root before adb runs: `adb_manager/adb_cli.py:62` (`confine_host_path`) through `adb_manager/api_client.py:47` (`CONN-ADB-MANAGER-R005`).
 
 ## Assumptions
 
-- A-1: The provider API takes a bearer token over the base URL. Status: decided D-1. Decision: `adb_manager/auth.py:12` uses `Bearer`; swap it for the provider's scheme.
-- A-2: The sample operations stand in for the provider's real ones. Status: decided D-2. Decision: replace `Api` and its rows with the real operations before the first release.
-- A-3: An empty id is the one input the connector guards. Status: resolved-by-fact `adb_manager/api_client.py:10`. Decision: guard that one input and let the provider refuse the rest.
+- A-1: The adb server on the serving host already sees the devices over USB or TLS. Status: decided D-1. Decision: the connector never starts or stops the server; an unknown serial refuses with DEVICE_NOT_FOUND and a not-ready serial with DEVICE_NOT_READY.
+- A-2: One tool per recorded operation beats grouping operations into fewer tools. Status: decided D-2. Decision: the parity gate and the risk classification measure the method table, and grouping would hide operations from the catalog.
+- A-3: The ontology rollup needs a dual-root `rdfs:subClassOf` (core: and kg:). Status: decided D-3. Decision: follow the scaffold template; the ONTOLOGY_ORPHAN rule requires only the core: path, and the kg: root keeps the shared-namespace engine from refusing the pack.
+- A-4: `adb devices` output is tab-separated, so serial validation uses it, while `adb devices -l` details parse by state-token scan. Status: resolved-by-fact `adb_manager/adb_cli.py:131`. Decision: validate on the tab-separated listing and parse the details table by scanning for the state token.
+- A-5: A logcat filter token that reads as an adb option (`-f`, `-s`) would reach the host CLI's option parser. Status: resolved-by-fact `adb_manager/adb_cli.py:100`. Decision: refuse `-`-leading tokens with BAD_FILTER_SPEC and pass the rest as plain argv tokens.
+- A-6: A caller-chosen host path could read any file the serving user can read (push, install) or overwrite any file it can write (screencap, pull). Status: decided D-6. Decision: every host path resolves under `ADB_MANAGER_HOST_ROOT` (default the working directory) and refuses otherwise (`CONN-ADB-MANAGER-R005`).
+- A-7: A free-form device shell can run the same commands the guarded operations run. Status: decided D-7. Decision: `shell` carries the destructive declaration, so the guard cannot be bypassed through it (`CONN-ADB-MANAGER-R004`).
+- A-8: Refusals should be one SDK error type. Status: decided D-8. Decision: the pinned SDK (0.15.1) carries no `RefusalError`; `AdbError` keeps a stable code until a scion-sdk release carries it (`SCION-CONNECTOR-CONTROL-R025.9`), then the transport raises the SDK type.
 
 ## Gap sweep
 
-- crud: `CONN-ADB-MANAGER-R001`
-- consumers: `CONN-ADB-MANAGER-R001`
-- config: n/a: the connector adds one base-URL variable and one token variable owned by the SDK client factory
-- docs: n/a: README and packaged skills describe the tools; no row owns prose
-- observability: n/a: the SDK serve path owns trace events and metrics for every tool
-- security-privacy: `CONN-ADB-MANAGER-R001` (every tool goes through the SDK client and its credential setting)
-- performance: n/a: one provider request per call, bounded by the SDK client
-- deploy: n/a: the SDK and pipelines own images and rendering
-- non-goals: `CONN-ADB-MANAGER-R001`
+- crud: the write surface is install, push, pull, pm disable and enable, uninstall and clear; `CONN-ADB-MANAGER-R004` guards the destructive end of it.
+- consumers: the scion-sdk runner reads the four declared sources (`CONN-ADB-MANAGER-R003`); MCP callers consume the served tools (`CONN-ADB-MANAGER-R001`).
+- config: three settings: `ADB_MANAGER_ADB` and `ADB_MANAGER_TIMEOUT`, read by the transport (`CONN-ADB-MANAGER-R002`), and `ADB_MANAGER_HOST_ROOT`, read by `get_client` (`CONN-ADB-MANAGER-R005`).
+- docs: README.md plus the served prompts and skills describe the surface (`CONN-ADB-MANAGER-R001`).
+- observability: the connector adds no logging of its own; the adb stderr rides the refusal codes (`CONN-ADB-MANAGER-R002`).
+- security-privacy: no credential and no host secret in the package; the device trust lives in the adb server (`CONN-ADB-MANAGER-R002`); host files are reachable only under the host root (`CONN-ADB-MANAGER-R005`); the free-form shell is guarded (`CONN-ADB-MANAGER-R004`).
+- performance: every call is one bounded subprocess; an install carries its own 300 s bound (`CONN-ADB-MANAGER-R002`).
+- deploy: the package installs with pip or uv and serves over stdio; the deploy bundle stays out of this repository (`CONN-ADB-MANAGER-R001`).
+- non-goals: n/a: the connector never starts or stops the adb server and owns no graph admission; those stay with the scion-sdk, medulla and pipelines.
 
 ## Contradictions
 
-- same-repo: none found against the rows of this repository
-- cross-repo-index: none found with `pipelines-hook spec-id-index`; re-run it once the index is available
-- constitution: none found
-- ecosystem-boundaries: none found; the connector owns calls and mappings only
-- C-1: The contract names the refusal `NOT_FOUND` but the client raises `ValueError`, and the SDK serves it as -32602 Invalid params. Resolution: decided D-3.
-
-## Decisions
-
-- D-1: Bearer authentication is the starting point; the provider's scheme replaces it in `auth.py`.
-- D-2: The generated operations are samples; the connector author replaces them and extends the rows in the same change.
-- D-3: The contract code documents the refusal and the message starts with it. The SDK `RefusalError` (`SCION-CONNECTOR-CONTROL-R025.9`) replaces the `ValueError` once a scion-sdk release carries it.
+- same-repo: none found; the repository holds one spec directory and one package.
+- cross-repo-index: none found; the scion-sdk, medulla and pipelines contracts the rows cite are published and unchanged by this repository.
+- constitution: none found; `.specify/memory/constitution.md` holds and no article is violated.
+- ecosystem-boundaries: none found; the connector wraps the adb CLI as a fixed-argv subprocess and adds no second transport.
 
 ## Alternatives
 
-- One generic tool with an action argument. Rejected: each operation is its own tool so risk classes and approvals attach to one operation.
-- A hand-written HTTP client. Rejected: the SDK client factory owns authentication, TLS, retries and rotation.
-- A bespoke error type per connector. Rejected: refusals are one SDK type, and a second type would diverge from the fleet.
+- A third-party adb Python library instead of the CLI wrapper. Rejected: the fleet wraps CLIs as fixed argv, the SDK surface stays one tool per operation, and a library adds a dependency without adding control.
+- One grouped tool per category instead of one per operation. Rejected: the parity gate and the risk classification measure the method table, and grouping would hide operations from the catalog.
+- Shipping the deploy bundle (images, services, onboarding) in this repository. Rejected: deployment is a later change and this repository stays a pure package.
 
 ## Review
 
-- Author: the scaffold, from the sample operations; the authoring agent replaces this line with its own name
-- Reviewer: pending. A different agent must run `spec-red-team`, replace this line with its own name and close every finding it records; the scaffold never claims a review happened
+- Author: connector author agent
+- Reviewer: independent reviewer agent
+
+The review read every source file, ran the test suite including the scion-sdk conformance plugin, ran the SDK surface check and the ontology orphan check, and verified all 21 argv mappings against real adb syntax. It found one must-fix: `screencap` validated its serial but never passed `-s <serial>`, which breaks multi-device fleets — fixed in `adb_manager/api_client.py`, with the parity test row corrected. It also found an option-injection path in the logcat filter (fixed: BAD_FILTER_SPEC), a stub `.gitignore` that let build artifacts reach `git add` (fixed: the fleet template), an untracked `uv.lock` (committed by this change), an over-loose package-filter validator (fixed: known flags only), under-declared refusal sets (fixed: the codes each step really raises) and one bundled data location (fixed: probes and observations split). Two judgment calls were deferred by decision: host-write confinement for `dest` paths, and the connector keeping no store of its own. A later standards review closed the first: host paths now stay under the host root (`CONN-ADB-MANAGER-R005`), and the free-form shell joined the guarded operations (`CONN-ADB-MANAGER-R004`).

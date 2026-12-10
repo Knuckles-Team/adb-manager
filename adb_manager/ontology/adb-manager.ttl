@@ -10,13 +10,28 @@
 # (core:) and of one that still serves the shared kg: namespace, so onboarding
 # does not refuse the pack as ONTOLOGY_ORPHAN on either engine.
 
-:AdbManagerItem a owl:Class ;
-    rdfs:subClassOf core:Concept, kg:Concept ;
-    rdfs:label "Adb Manager Item" ;
-    rdfs:comment "An item served by the Adb Manager API." .
+:AndroidDevice a owl:Class ;
+    rdfs:subClassOf core:Machine, kg:Machine ;
+    rdfs:label "Android Device" ;
+    rdfs:comment "A physical Android device the adb server can reach, identified by its serial (adb_manager_list_devices)." .
 
-:adbManagerRelatedTo a owl:ObjectProperty ;
-    rdfs:label "Adb Manager related to" ;
-    rdfs:comment "Links a Adb Manager item to any core concept it describes." ;
-    rdfs:domain :AdbManagerItem ;
-    rdfs:range core:Concept .
+:AppPackage a owl:Class ;
+    rdfs:subClassOf core:Resource, kg:Resource ;
+    rdfs:label "App Package" ;
+    rdfs:comment "One application package installed on an Android device (adb_manager_list_packages)." .
+
+:DeviceProbe a owl:Class ;
+    rdfs:subClassOf core:ProbeSnapshot, kg:ProbeSnapshot ;
+    rdfs:label "Device Probe" ;
+    rdfs:comment "One recorded probe of a device: its property table at one time (adb_manager_get_props)." .
+
+:DeviceObservation a owl:Class ;
+    rdfs:subClassOf core:MachineObservation, kg:MachineObservation ;
+    rdfs:label "Device Observation" ;
+    rdfs:comment "One reading of a device's battery state at one time (adb_manager_battery_state)." .
+
+:installedOn a owl:ObjectProperty ;
+    rdfs:label "installed on" ;
+    rdfs:comment "The device one app package is installed on." ;
+    rdfs:domain :AppPackage ;
+    rdfs:range :AndroidDevice .

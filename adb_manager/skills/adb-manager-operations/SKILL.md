@@ -9,21 +9,26 @@ description: Operate Adb Manager through its MCP tools. Use when reading or chan
 
 Read before you change. Ask for approval before any write; delete only after the user confirms.
 
+The connector wraps the `adb` command-line tool on the machine that serves it: the adb server
+must see the device (USB or TLS) before any tool can reach it, and every call runs as a fixed
+argv list with its stdin detached. Every host path (`dest`, `local`, `path`) must stay under the
+host root the operator set (`ADB_MANAGER_HOST_ROOT`); a path outside it is refused.
+
 ## Inventory
 
 - `adb_manager_list_devices`: read. List the devices the adb server sees with serial, model, product and transport.
 - `adb_manager_get_props`: read. Read the device property table; keys narrows the getprop dump to those names.
 - `adb_manager_list_packages`: read. List installed packages; package_filter is -3 for third-party, -s for system or empty for all.
 - `adb_manager_get_package_info`: read. Read one package record: version, code, sizes, permissions and components.
-- `adb_manager_screencap`: read. Capture the framebuffer as PNG; dest writes the image to that host path instead of returning base64.
-- `adb_manager_logcat_tail`: read. Read the tail of the logcat buffer; lines caps the count and filter is a tag expression.
+- `adb_manager_screencap`: write. Capture the framebuffer as PNG; dest writes the image to that host path instead of returning base64.
+- `adb_manager_logcat_tail`: read. Read the tail of the logcat buffer; lines caps the count and filter_specs is a whitespace-separated logcat filter expression; a token that reads as an adb option is refused.
 - `adb_manager_disk_usage`: read. Read the df filesystem table of the device.
 - `adb_manager_battery_state`: read. Read the dumpsys battery record: level, health, temperature and power source.
-- `adb_manager_pull_file`: read. Pull one device file to a host path; remote is required and dest defaults to the file name.
+- `adb_manager_pull_file`: write. Pull one device file to a host path; remote is required and dest defaults to the file name.
 
 ## Control
 
-- `adb_manager_shell`: write. Run one adb shell command on the device as a fixed argv list, never a shell string.
+- `adb_manager_shell`: destructive. Run one adb shell command on the device as a fixed argv list, never a shell string.
 - `adb_manager_input_tap`: write. Tap one screen point on the device.
 - `adb_manager_input_swipe`: write. Drag or swipe between two screen points over a duration in milliseconds.
 - `adb_manager_input_text`: write. Type text into the focused field of the device.

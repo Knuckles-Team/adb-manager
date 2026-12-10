@@ -1,8 +1,6 @@
 # CONN-ADB-MANAGER — Requirements quality checklist
 
 Fill this before landing. Check an item only when the spec text satisfies it; an unchecked item blocks landing.
-The scaffold checks these items for the generated sample spec only (the generator tests assert each one);
-re-check them when you replace the sample operations.
 
 ## Content quality
 
@@ -24,3 +22,5 @@ re-check them when you replace the sample operations.
 
 - [x] Every row has a task line and a bound test or a test-spec entry
 - [x] Each story can be delivered and proven on its own
+- [x] Every row names its caller chain, shape and refusal codes
+- [x] The failure-mode matrix covers every row

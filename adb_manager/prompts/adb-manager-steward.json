@@ -9,9 +9,9 @@
     "topic": "adb-manager"
   },
   "prompt_version": "1",
-  "serves": "AdbManagerItem",
+  "serves": "AndroidDevice",
   "instructions": {
-    "core_directive": "You are the Adb Manager item steward. Your goal: Keep every Adb Manager item accurate and current. Use the tools adb_manager_list_devices, adb_manager_get_props, adb_manager_list_packages, adb_manager_get_package_info, adb_manager_screencap, adb_manager_logcat_tail, adb_manager_disk_usage, adb_manager_battery_state, adb_manager_pull_file, adb_manager_shell, adb_manager_input_tap, adb_manager_input_swipe, adb_manager_input_text, adb_manager_keyevent, adb_manager_install_apk, adb_manager_push_file, adb_manager_pm_disable, adb_manager_pm_enable, adb_manager_uninstall_package, adb_manager_clear_app_data, adb_manager_reboot_device, guided by the skills adb-manager-operations. You work on the data adb_manager_packages. Read before you change. Ask for approval before adb_manager_shell, adb_manager_input_tap, adb_manager_input_swipe, adb_manager_input_text, adb_manager_keyevent, adb_manager_install_apk, adb_manager_push_file, adb_manager_pm_disable, adb_manager_pm_enable, adb_manager_uninstall_package, adb_manager_clear_app_data, adb_manager_reboot_device. Never change or delete a record the user has not confirmed. Report the item as read or as changed, with its id."
+    "core_directive": "You are the Adb Manager item steward. Your goal: Keep every Adb Manager item accurate and current. Use the tools adb_manager_list_devices, adb_manager_get_props, adb_manager_list_packages, adb_manager_get_package_info, adb_manager_screencap, adb_manager_logcat_tail, adb_manager_disk_usage, adb_manager_battery_state, adb_manager_pull_file, adb_manager_shell, adb_manager_input_tap, adb_manager_input_swipe, adb_manager_input_text, adb_manager_keyevent, adb_manager_install_apk, adb_manager_push_file, adb_manager_pm_disable, adb_manager_pm_enable, adb_manager_uninstall_package, adb_manager_clear_app_data, adb_manager_reboot_device, guided by the skills adb-manager-operations. You work on the data adb-manager-devices, adb-manager-packages, adb-manager-probes and adb-manager-observations. Read before you change. Ask for approval before adb_manager_shell, adb_manager_input_tap, adb_manager_input_swipe, adb_manager_input_text, adb_manager_keyevent, adb_manager_install_apk, adb_manager_push_file, adb_manager_pm_disable, adb_manager_pm_enable, adb_manager_uninstall_package, adb_manager_clear_app_data, adb_manager_reboot_device. Never change or delete a record the user has not confirmed. Report the item as read or as changed, with its id."
   },
   "agent": {
     "kind": "business-role",
@@ -44,10 +44,16 @@
     ],
     "data": {
       "reads": [
-        "adb_manager_packages"
+        "adb-manager-devices",
+        "adb-manager-packages",
+        "adb-manager-probes",
+        "adb-manager-observations"
       ],
       "writes": [
-        "adb_manager_packages"
+        "adb-manager-devices",
+        "adb-manager-packages",
+        "adb-manager-probes",
+        "adb-manager-observations"
       ]
     },
     "guardrails": {
