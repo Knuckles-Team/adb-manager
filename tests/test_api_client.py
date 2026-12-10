@@ -3,44 +3,208 @@
 from unittest.mock import MagicMock
 
 import pytest
+from scion_sdk.mcp.destructive import is_declared_destructive
 
-from adb_manager.api_client import Api
+from adb_manager.adb_cli import AdbError
+from adb_manager.api_client import INSTALL_TIMEOUT, Api
 
-# (method, HTTP verb, path as sent, arguments)
+SERIAL = "emulator-5554"
+PKG = "com.example.app"
+REMOTE = "/sdcard/example.png"
+
+# (method, arguments, the adb call it must make: (adb method, argv, kwargs))
 OPERATIONS = (
-    ("list_devices", "get", "/inventory/devices", {}),
-    ("get_props", "get", "/inventory/devices/1/props", {"serial": "1"}),
-    ("list_packages", "get", "/inventory/devices/1/packages", {"serial": "1"}),
-    ("get_package_info", "get", "/inventory/devices/1/packages/1", {"serial": "1", "package": "1"}),
-    ("screencap", "get", "/inventory/devices/1/screencap", {"serial": "1"}),
-    ("logcat_tail", "get", "/inventory/devices/1/logcat", {"serial": "1"}),
-    ("disk_usage", "get", "/inventory/devices/1/df", {"serial": "1"}),
-    ("battery_state", "get", "/inventory/devices/1/battery", {"serial": "1"}),
-    ("pull_file", "get", "/inventory/devices/1/file", {"serial": "1"}),
-    ("shell", "post", "/control/devices/1/shell", {"serial": "1", "command": []}),
-    ("input_tap", "post", "/control/devices/1/input/tap", {"serial": "1", "x": 1, "y": 1}),
-    ("input_swipe", "post", "/control/devices/1/input/swipe", {"serial": "1", "x1": 1, "y1": 1, "x2": 1, "y2": 1}),
-    ("input_text", "post", "/control/devices/1/input/text", {"serial": "1", "text": "x"}),
-    ("keyevent", "post", "/control/devices/1/input/keyevent", {"serial": "1", "key": "x"}),
-    ("install_apk", "post", "/control/devices/1/install", {"serial": "1", "path": "x"}),
-    ("push_file", "post", "/control/devices/1/push", {"serial": "1", "local": "x", "remote": "x"}),
-    ("pm_disable", "post", "/control/devices/1/pm/disable", {"serial": "1", "package": "x"}),
-    ("pm_enable", "post", "/control/devices/1/pm/enable", {"serial": "1", "package": "x"}),
-    ("uninstall_package", "delete", "/control/devices/1/packages/1", {"serial": "1", "package": "1"}),
-    ("clear_app_data", "post", "/control/devices/1/pm/clear", {"serial": "1", "package": "x"}),
-    ("reboot_device", "post", "/control/devices/1/reboot", {"serial": "1"}),
+    ("list_devices", {}, ("devices", (), {})),
+    ("get_props", {"serial": SERIAL}, ("run", ("-s", SERIAL, "shell", "getprop"), {})),
+    (
+        "list_packages",
+        {"serial": SERIAL},
+        ("run", ("-s", SERIAL, "shell", "pm", "list", "packages"), {}),
+    ),
+    (
+        "get_package_info",
+        {"serial": SERIAL, "package": PKG},
+        ("run", ("-s", SERIAL, "shell", "dumpsys", "package", PKG), {}),
+    ),
+    (
+        "screencap",
+        {"serial": SERIAL},
+        ("run_bytes", ("-s", SERIAL, "exec-out", "screencap", "-p"), {}),
+    ),
+    (
+        "logcat_tail",
+        {"serial": SERIAL},
+        ("run", ("-s", SERIAL, "logcat", "-d", "-t", "200"), {}),
+    ),
+    ("disk_usage", {"serial": SERIAL}, ("run", ("-s", SERIAL, "shell", "df"), {})),
+    (
+        "battery_state",
+        {"serial": SERIAL},
+        ("run", ("-s", SERIAL, "shell", "dumpsys", "battery"), {}),
+    ),
+    (
+        "pull_file",
+        {"serial": SERIAL, "remote": REMOTE},
+        ("run", ("-s", SERIAL, "pull", REMOTE, "example.png"), {}),
+    ),
+    (
+        "shell",
+        {"serial": SERIAL, "command": ["pm", "list", "packages"]},
+        ("run", ("-s", SERIAL, "shell", "pm", "list", "packages"), {}),
+    ),
+    (
+        "input_tap",
+        {"serial": SERIAL, "x": 1, "y": 2},
+        ("run", ("-s", SERIAL, "shell", "input", "tap", "1", "2"), {}),
+    ),
+    (
+        "input_swipe",
+        {"serial": SERIAL, "x1": 1, "y1": 2, "x2": 3, "y2": 4},
+        ("run", ("-s", SERIAL, "shell", "input", "swipe", "1", "2", "3", "4"), {}),
+    ),
+    (
+        "input_text",
+        {"serial": SERIAL, "text": "hello"},
+        ("run", ("-s", SERIAL, "shell", "input", "text", "hello"), {}),
+    ),
+    (
+        "keyevent",
+        {"serial": SERIAL, "key": "BACK"},
+        ("run", ("-s", SERIAL, "shell", "input", "keyevent", "BACK"), {}),
+    ),
+    (
+        "install_apk",
+        {"serial": SERIAL, "path": "{apk}"},
+        ("run", ("-s", SERIAL, "install", "{apk}"), {"timeout": INSTALL_TIMEOUT}),
+    ),
+    (
+        "push_file",
+        {"serial": SERIAL, "local": "{apk}", "remote": "/sdcard/app.apk"},
+        ("run", ("-s", SERIAL, "push", "{apk}", "/sdcard/app.apk"), {}),
+    ),
+    (
+        "pm_disable",
+        {"serial": SERIAL, "package": PKG},
+        ("run", ("-s", SERIAL, "shell", "pm", "disable-user", "--user", "0", PKG), {}),
+    ),
+    (
+        "pm_enable",
+        {"serial": SERIAL, "package": PKG},
+        ("run", ("-s", SERIAL, "shell", "pm", "enable", PKG), {}),
+    ),
+    (
+        "uninstall_package",
+        {"serial": SERIAL, "package": PKG},
+        ("run", ("-s", SERIAL, "uninstall", PKG), {}),
+    ),
+    (
+        "clear_app_data",
+        {"serial": SERIAL, "package": PKG},
+        ("run", ("-s", SERIAL, "shell", "pm", "clear", PKG), {}),
+    ),
+    ("reboot_device", {"serial": SERIAL}, ("run", ("-s", SERIAL, "reboot"), {})),
 )
 
-
-@pytest.mark.parametrize(("name", "verb", "path", "arguments"), OPERATIONS)
-def test_each_operation_calls_its_endpoint(name, verb, path, arguments):
-    http = MagicMock()
-    getattr(Api(http), name)(**arguments)
-    call = getattr(http, verb)
-    call.assert_called_once()
-    assert call.call_args.args[0] == path
+DESTRUCTIVE = ("uninstall_package", "clear_app_data", "reboot_device")
 
 
+def _fake_adb() -> MagicMock:
+    adb = MagicMock()
+    adb.run.return_value = ""
+    adb.run_bytes.return_value = b"\x89PNG"
+    adb.devices.return_value = []
+    return adb
+
+
+@pytest.mark.parametrize(("name", "arguments", "expected"), OPERATIONS)
+@pytest.mark.spec("CONN-ADB-MANAGER-R001")
+def test_each_operation_calls_its_endpoint(name, arguments, expected, tmp_path):
+    apk = tmp_path / "app.apk"
+    apk.write_bytes(b"PK")
+    arguments = {
+        key: (str(apk) if value == "{apk}" else value)
+        for key, value in arguments.items()
+    }
+    expected_argv = tuple(
+        str(apk) if token == "{apk}" else token for token in expected[1]
+    )
+    adb = _fake_adb()
+    getattr(Api(adb), name)(**arguments)
+    if name != "list_devices":
+        adb.require_serial.assert_called_once_with(arguments["serial"])
+    called = getattr(adb, expected[0])
+    called.assert_called_once()
+    assert called.call_args.args == expected_argv
+    assert called.call_args.kwargs == expected[2]
+
+
+@pytest.mark.spec("CONN-ADB-MANAGER-R001")
 def test_the_class_holds_one_public_method_per_operation():
     public = sorted(name for name in vars(Api) if not name.startswith("_"))
     assert public == sorted(name for name, *_ in OPERATIONS)
+
+
+@pytest.mark.spec("CONN-ADB-MANAGER-R004")
+def test_destructive_operations_are_declared():
+    for name in DESTRUCTIVE:
+        assert is_declared_destructive(getattr(Api, name)), name
+    for name, *_ in OPERATIONS:
+        if name not in DESTRUCTIVE:
+            assert not is_declared_destructive(getattr(Api, name)), name
+
+
+@pytest.mark.spec("CONN-ADB-MANAGER-R002")
+def test_shell_and_input_text_quote_for_the_device_shell():
+    adb = _fake_adb()
+    api = Api(adb)
+    api.shell(serial=SERIAL, command=["sh", "-c", "ls -la /sdcard"])
+    assert adb.run.call_args.args[-1] == "'ls -la /sdcard'"
+    api.input_text(serial=SERIAL, text="a b")
+    assert adb.run.call_args.args[-1] == "'a b'"
+
+
+@pytest.mark.spec("CONN-ADB-MANAGER-R002")
+def test_a_missing_host_file_is_refused_before_adb_runs(tmp_path):
+    adb = _fake_adb()
+    with pytest.raises(AdbError) as excinfo:
+        Api(adb).install_apk(serial=SERIAL, path=str(tmp_path / "missing.apk"))
+    assert excinfo.value.code == "FILE_NOT_FOUND"
+    adb.run.assert_not_called()
+
+
+def test_a_bad_keyevent_is_refused_before_adb_runs():
+    adb = _fake_adb()
+    with pytest.raises(AdbError) as excinfo:
+        Api(adb).keyevent(serial=SERIAL, key="BACK; reboot")
+    assert excinfo.value.code == "BAD_KEYEVENT"
+    adb.run.assert_not_called()
+
+
+def test_a_filter_spec_that_reads_as_an_option_is_refused():
+    adb = _fake_adb()
+    with pytest.raises(AdbError) as excinfo:
+        Api(adb).logcat_tail(serial=SERIAL, filter_specs="ActivityManager:I -f /tmp/x")
+    assert excinfo.value.code == "BAD_FILTER_SPEC"
+    adb.run.assert_not_called()
+
+
+def test_a_filter_spec_passes_as_plain_tokens():
+    adb = _fake_adb()
+    Api(adb).logcat_tail(serial=SERIAL, filter_specs="ActivityManager:I *:S")
+    assert adb.run.call_args.args == (
+        "-s",
+        SERIAL,
+        "logcat",
+        "-d",
+        "-t",
+        "200",
+        "ActivityManager:I",
+        "*:S",
+    )
+
+
+def test_pull_file_needs_a_remote_path():
+    adb = _fake_adb()
+    with pytest.raises(AdbError) as excinfo:
+        Api(adb).pull_file(serial=SERIAL)
+    assert excinfo.value.code == "REMOTE_REQUIRED"

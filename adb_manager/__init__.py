@@ -8,5 +8,5 @@ from .auth import get_client
 connector = Connector(
     api=Api,
     get_client=get_client,
-    instructions="Operate Adb Manager. Read before you change; confirm before you delete.",
+    instructions="Operate Android devices over the adb CLI. Read before you change; confirm before you delete.",
 )

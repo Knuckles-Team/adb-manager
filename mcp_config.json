@@ -1,0 +1,15 @@
+{
+  "mcpServers": {
+    "adb-manager": {
+      "command": "uv",
+      "args": [
+        "run",
+        "adb-manager"
+      ],
+      "env": {
+        "ADB_MANAGER_ADB": "adb",
+        "ADB_MANAGER_TIMEOUT": "120"
+      }
+    }
+  }
+}

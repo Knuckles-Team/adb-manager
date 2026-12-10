@@ -2,56 +2,439 @@
 
 The SDK serves these as the `ontology://` contracts resource and answers "how
 do I do task X" from them. Every tool is called by a step and named by a link.
+The refusal codes of each step are the codes the client really raises; they are
+written inline because the surface audit reads this module as syntax, not import.
 """
 
-from scion_sdk.surface_contracts import BusinessRole, DataLocation, Refusal, SurfaceLink, ToolStep, ToolUseContract
+from scion_sdk.surface_contracts import (
+    BusinessRole,
+    DataLocation,
+    Refusal,
+    SurfaceLink,
+    ToolStep,
+    ToolUseContract,
+)
 
 CONTRACTS = (
     ToolUseContract(
         "adb-manager-inventory",
         (
-            ToolStep("adb_manager_list_devices", params=(), result=("id",)),
-            ToolStep("adb_manager_get_props", params=("serial",), result=("id",), refusals=(Refusal("NOT_FOUND", "no record matches the path arguments"),)),
-            ToolStep("adb_manager_list_packages", params=("serial",), result=("id",), refusals=(Refusal("NOT_FOUND", "no record matches the path arguments"),)),
-            ToolStep("adb_manager_get_package_info", params=("serial", "package"), result=("id",), refusals=(Refusal("NOT_FOUND", "no record matches the path arguments"),)),
-            ToolStep("adb_manager_screencap", params=("serial",), result=("id",), refusals=(Refusal("NOT_FOUND", "no record matches the path arguments"),)),
-            ToolStep("adb_manager_logcat_tail", params=("serial",), result=("id",), refusals=(Refusal("NOT_FOUND", "no record matches the path arguments"),)),
-            ToolStep("adb_manager_disk_usage", params=("serial",), result=("id",), refusals=(Refusal("NOT_FOUND", "no record matches the path arguments"),)),
-            ToolStep("adb_manager_battery_state", params=("serial",), result=("id",), refusals=(Refusal("NOT_FOUND", "no record matches the path arguments"),)),
-            ToolStep("adb_manager_pull_file", params=("serial",), result=("id",), refusals=(Refusal("NOT_FOUND", "no record matches the path arguments"),)),
+            ToolStep("adb_manager_list_devices", params=(), result=("devices",)),
+            ToolStep(
+                "adb_manager_get_props",
+                params=("serial",),
+                result=("probes",),
+                refusals=(
+                    Refusal(
+                        "DEVICE_NOT_FOUND",
+                        "the serial names no device the adb server holds",
+                    ),
+                    Refusal(
+                        "DEVICE_NOT_READY",
+                        "the device is attached but not in the ready state",
+                    ),
+                ),
+            ),
+            ToolStep(
+                "adb_manager_list_packages",
+                params=("serial",),
+                result=("packages",),
+                refusals=(
+                    Refusal(
+                        "DEVICE_NOT_FOUND",
+                        "the serial names no device the adb server holds",
+                    ),
+                    Refusal(
+                        "DEVICE_NOT_READY",
+                        "the device is attached but not in the ready state",
+                    ),
+                    Refusal(
+                        "BAD_PACKAGE_FILTER",
+                        "the package filter is not a known flag or name",
+                    ),
+                ),
+            ),
+            ToolStep(
+                "adb_manager_get_package_info",
+                params=("serial", "package"),
+                result=("package",),
+                refusals=(
+                    Refusal(
+                        "DEVICE_NOT_FOUND",
+                        "the serial names no device the adb server holds",
+                    ),
+                    Refusal(
+                        "DEVICE_NOT_READY",
+                        "the device is attached but not in the ready state",
+                    ),
+                    Refusal(
+                        "BAD_PACKAGE",
+                        "the package name is not a plain Android package id",
+                    ),
+                ),
+            ),
+            ToolStep(
+                "adb_manager_screencap",
+                params=("serial",),
+                result=("bytes",),
+                refusals=(
+                    Refusal(
+                        "DEVICE_NOT_FOUND",
+                        "the serial names no device the adb server holds",
+                    ),
+                    Refusal(
+                        "DEVICE_NOT_READY",
+                        "the device is attached but not in the ready state",
+                    ),
+                    Refusal(
+                        "DEST_UNWRITABLE", "the destination host path cannot be written"
+                    ),
+                ),
+            ),
+            ToolStep(
+                "adb_manager_logcat_tail",
+                params=("serial",),
+                result=("text",),
+                refusals=(
+                    Refusal(
+                        "DEVICE_NOT_FOUND",
+                        "the serial names no device the adb server holds",
+                    ),
+                    Refusal(
+                        "DEVICE_NOT_READY",
+                        "the device is attached but not in the ready state",
+                    ),
+                    Refusal(
+                        "BAD_FILTER_SPEC",
+                        "a logcat filter token reads as an adb option",
+                    ),
+                ),
+            ),
+            ToolStep(
+                "adb_manager_disk_usage",
+                params=("serial",),
+                result=("text",),
+                refusals=(
+                    Refusal(
+                        "DEVICE_NOT_FOUND",
+                        "the serial names no device the adb server holds",
+                    ),
+                    Refusal(
+                        "DEVICE_NOT_READY",
+                        "the device is attached but not in the ready state",
+                    ),
+                ),
+            ),
+            ToolStep(
+                "adb_manager_battery_state",
+                params=("serial",),
+                result=("observations",),
+                refusals=(
+                    Refusal(
+                        "DEVICE_NOT_FOUND",
+                        "the serial names no device the adb server holds",
+                    ),
+                    Refusal(
+                        "DEVICE_NOT_READY",
+                        "the device is attached but not in the ready state",
+                    ),
+                ),
+            ),
+            ToolStep(
+                "adb_manager_pull_file",
+                params=("serial", "remote"),
+                result=("path",),
+                refusals=(
+                    Refusal(
+                        "DEVICE_NOT_FOUND",
+                        "the serial names no device the adb server holds",
+                    ),
+                    Refusal(
+                        "DEVICE_NOT_READY",
+                        "the device is attached but not in the ready state",
+                    ),
+                    Refusal("REMOTE_REQUIRED", "the remote device path is missing"),
+                    Refusal("BAD_DEST", "the host destination cannot be derived"),
+                ),
+            ),
         ),
+        "Read the device inventory: props, packages, package info, screen, log, disk, battery and one file.",
     ),
     ToolUseContract(
         "adb-manager-control",
         (
-            ToolStep("adb_manager_shell", params=("serial", "command"), result=("id",), refusals=(Refusal("NOT_FOUND", "no record matches the path arguments"),)),
-            ToolStep("adb_manager_input_tap", params=("serial", "x", "y"), result=("id",), refusals=(Refusal("NOT_FOUND", "no record matches the path arguments"),)),
-            ToolStep("adb_manager_input_swipe", params=("serial", "x1", "y1", "x2", "y2"), result=("id",), refusals=(Refusal("NOT_FOUND", "no record matches the path arguments"),)),
-            ToolStep("adb_manager_input_text", params=("serial", "text"), result=("id",), refusals=(Refusal("NOT_FOUND", "no record matches the path arguments"),)),
-            ToolStep("adb_manager_keyevent", params=("serial", "key"), result=("id",), refusals=(Refusal("NOT_FOUND", "no record matches the path arguments"),)),
-            ToolStep("adb_manager_install_apk", params=("serial", "path"), result=("id",), refusals=(Refusal("NOT_FOUND", "no record matches the path arguments"),)),
-            ToolStep("adb_manager_push_file", params=("serial", "local", "remote"), result=("id",), refusals=(Refusal("NOT_FOUND", "no record matches the path arguments"),)),
-            ToolStep("adb_manager_pm_disable", params=("serial", "package"), result=("id",), refusals=(Refusal("NOT_FOUND", "no record matches the path arguments"),)),
-            ToolStep("adb_manager_pm_enable", params=("serial", "package"), result=("id",), refusals=(Refusal("NOT_FOUND", "no record matches the path arguments"),)),
-            ToolStep("adb_manager_uninstall_package", params=("serial", "package"), result=("id",), refusals=(Refusal("NOT_FOUND", "no record matches the path arguments"),)),
-            ToolStep("adb_manager_clear_app_data", params=("serial", "package"), result=("id",), refusals=(Refusal("NOT_FOUND", "no record matches the path arguments"),)),
-            ToolStep("adb_manager_reboot_device", params=("serial",), result=("id",), refusals=(Refusal("NOT_FOUND", "no record matches the path arguments"),)),
+            ToolStep(
+                "adb_manager_shell",
+                params=("serial", "command"),
+                result=("output",),
+                refusals=(
+                    Refusal(
+                        "DEVICE_NOT_FOUND",
+                        "the serial names no device the adb server holds",
+                    ),
+                    Refusal(
+                        "DEVICE_NOT_READY",
+                        "the device is attached but not in the ready state",
+                    ),
+                    Refusal("EMPTY_COMMAND", "the command holds no token"),
+                ),
+            ),
+            ToolStep(
+                "adb_manager_input_tap",
+                params=("serial", "x", "y"),
+                result=("output",),
+                refusals=(
+                    Refusal(
+                        "DEVICE_NOT_FOUND",
+                        "the serial names no device the adb server holds",
+                    ),
+                    Refusal(
+                        "DEVICE_NOT_READY",
+                        "the device is attached but not in the ready state",
+                    ),
+                ),
+            ),
+            ToolStep(
+                "adb_manager_input_swipe",
+                params=("serial", "x1", "y1", "x2", "y2"),
+                result=("output",),
+                refusals=(
+                    Refusal(
+                        "DEVICE_NOT_FOUND",
+                        "the serial names no device the adb server holds",
+                    ),
+                    Refusal(
+                        "DEVICE_NOT_READY",
+                        "the device is attached but not in the ready state",
+                    ),
+                ),
+            ),
+            ToolStep(
+                "adb_manager_input_text",
+                params=("serial", "text"),
+                result=("output",),
+                refusals=(
+                    Refusal(
+                        "DEVICE_NOT_FOUND",
+                        "the serial names no device the adb server holds",
+                    ),
+                    Refusal(
+                        "DEVICE_NOT_READY",
+                        "the device is attached but not in the ready state",
+                    ),
+                ),
+            ),
+            ToolStep(
+                "adb_manager_keyevent",
+                params=("serial", "key"),
+                result=("output",),
+                refusals=(
+                    Refusal(
+                        "DEVICE_NOT_FOUND",
+                        "the serial names no device the adb server holds",
+                    ),
+                    Refusal(
+                        "DEVICE_NOT_READY",
+                        "the device is attached but not in the ready state",
+                    ),
+                    Refusal("BAD_KEYEVENT", "the key event is not a plain token"),
+                ),
+            ),
+            ToolStep(
+                "adb_manager_install_apk",
+                params=("serial", "path"),
+                result=("output",),
+                refusals=(
+                    Refusal(
+                        "DEVICE_NOT_FOUND",
+                        "the serial names no device the adb server holds",
+                    ),
+                    Refusal(
+                        "DEVICE_NOT_READY",
+                        "the device is attached but not in the ready state",
+                    ),
+                    Refusal("FILE_NOT_FOUND", "the host file does not exist"),
+                ),
+            ),
+            ToolStep(
+                "adb_manager_push_file",
+                params=("serial", "local", "remote"),
+                result=("output",),
+                refusals=(
+                    Refusal(
+                        "DEVICE_NOT_FOUND",
+                        "the serial names no device the adb server holds",
+                    ),
+                    Refusal(
+                        "DEVICE_NOT_READY",
+                        "the device is attached but not in the ready state",
+                    ),
+                    Refusal("FILE_NOT_FOUND", "the host file does not exist"),
+                ),
+            ),
+            ToolStep(
+                "adb_manager_pm_disable",
+                params=("serial", "package"),
+                result=("output",),
+                refusals=(
+                    Refusal(
+                        "DEVICE_NOT_FOUND",
+                        "the serial names no device the adb server holds",
+                    ),
+                    Refusal(
+                        "DEVICE_NOT_READY",
+                        "the device is attached but not in the ready state",
+                    ),
+                    Refusal(
+                        "BAD_PACKAGE",
+                        "the package name is not a plain Android package id",
+                    ),
+                ),
+            ),
+            ToolStep(
+                "adb_manager_pm_enable",
+                params=("serial", "package"),
+                result=("output",),
+                refusals=(
+                    Refusal(
+                        "DEVICE_NOT_FOUND",
+                        "the serial names no device the adb server holds",
+                    ),
+                    Refusal(
+                        "DEVICE_NOT_READY",
+                        "the device is attached but not in the ready state",
+                    ),
+                    Refusal(
+                        "BAD_PACKAGE",
+                        "the package name is not a plain Android package id",
+                    ),
+                ),
+            ),
+            ToolStep(
+                "adb_manager_uninstall_package",
+                params=("serial", "package"),
+                result=("output",),
+                refusals=(
+                    Refusal(
+                        "DEVICE_NOT_FOUND",
+                        "the serial names no device the adb server holds",
+                    ),
+                    Refusal(
+                        "DEVICE_NOT_READY",
+                        "the device is attached but not in the ready state",
+                    ),
+                    Refusal(
+                        "BAD_PACKAGE",
+                        "the package name is not a plain Android package id",
+                    ),
+                ),
+            ),
+            ToolStep(
+                "adb_manager_clear_app_data",
+                params=("serial", "package"),
+                result=("output",),
+                refusals=(
+                    Refusal(
+                        "DEVICE_NOT_FOUND",
+                        "the serial names no device the adb server holds",
+                    ),
+                    Refusal(
+                        "DEVICE_NOT_READY",
+                        "the device is attached but not in the ready state",
+                    ),
+                    Refusal(
+                        "BAD_PACKAGE",
+                        "the package name is not a plain Android package id",
+                    ),
+                ),
+            ),
+            ToolStep(
+                "adb_manager_reboot_device",
+                params=("serial",),
+                result=("output",),
+                refusals=(
+                    Refusal(
+                        "DEVICE_NOT_FOUND",
+                        "the serial names no device the adb server holds",
+                    ),
+                    Refusal(
+                        "DEVICE_NOT_READY",
+                        "the device is attached but not in the ready state",
+                    ),
+                    Refusal("BAD_REBOOT_MODE", "the reboot mode is unknown to adb"),
+                ),
+            ),
         ),
+        "Drive the device: shell, input, install, push, pm disable and enable, and the three confirmed operations.",
     ),
 )
 LINKS = (
     SurfaceLink(
         "adb-manager-inventory",
-        tools=("adb_manager_list_devices", "adb_manager_get_props", "adb_manager_list_packages", "adb_manager_get_package_info", "adb_manager_screencap", "adb_manager_logcat_tail", "adb_manager_disk_usage", "adb_manager_battery_state", "adb_manager_pull_file"),
+        tools=(
+            "adb_manager_list_devices",
+            "adb_manager_get_props",
+            "adb_manager_list_packages",
+            "adb_manager_get_package_info",
+            "adb_manager_screencap",
+            "adb_manager_logcat_tail",
+            "adb_manager_disk_usage",
+            "adb_manager_battery_state",
+            "adb_manager_pull_file",
+        ),
         prompts=("adb-manager-operator", "adb-manager-steward"),
         skills=("adb-manager-operations",),
     ),
     SurfaceLink(
         "adb-manager-control",
-        tools=("adb_manager_shell", "adb_manager_input_tap", "adb_manager_input_swipe", "adb_manager_input_text", "adb_manager_keyevent", "adb_manager_install_apk", "adb_manager_push_file", "adb_manager_pm_disable", "adb_manager_pm_enable", "adb_manager_uninstall_package", "adb_manager_clear_app_data", "adb_manager_reboot_device"),
+        tools=(
+            "adb_manager_shell",
+            "adb_manager_input_tap",
+            "adb_manager_input_swipe",
+            "adb_manager_input_text",
+            "adb_manager_keyevent",
+            "adb_manager_install_apk",
+            "adb_manager_push_file",
+            "adb_manager_pm_disable",
+            "adb_manager_pm_enable",
+            "adb_manager_uninstall_package",
+            "adb_manager_clear_app_data",
+            "adb_manager_reboot_device",
+        ),
         prompts=("adb-manager-operator", "adb-manager-steward"),
         skills=("adb-manager-operations",),
     ),
 )
-LOCATIONS = (DataLocation("adb_manager_packages", ("AdbManagerItem",), "ADB_MANAGER_BASE_URL", "adb_manager_get_package_info", federation_key="id"),)
-ROLES = (BusinessRole("steward", tasks=("adb-manager-inventory", "adb-manager-control")),)
+LOCATIONS = (
+    DataLocation(
+        "adb-manager-devices",
+        ("AndroidDevice",),
+        "adb-server",
+        "adb_manager_list_devices",
+        federation_key="serial",
+    ),
+    DataLocation(
+        "adb-manager-packages",
+        ("AppPackage",),
+        "adb-server",
+        "adb_manager_list_packages",
+        federation_key="package",
+    ),
+    DataLocation(
+        "adb-manager-probes",
+        ("DeviceProbe",),
+        "adb-server",
+        "adb_manager_get_props",
+        federation_key="serial",
+    ),
+    DataLocation(
+        "adb-manager-observations",
+        ("DeviceObservation",),
+        "adb-server",
+        "adb_manager_battery_state",
+        federation_key="serial",
+    ),
+)
+ROLES = (
+    BusinessRole("steward", tasks=("adb-manager-inventory", "adb-manager-control")),
+)
