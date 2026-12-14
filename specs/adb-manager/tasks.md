@@ -7,3 +7,4 @@
 - [ ] T005 [US2] CONN-ADB-MANAGER-R005 Host paths stay under the host root: confine_host_path resolves every host path before adb runs and the tests hold the refusals.
 - [x] T006 [US1] CONN-ADB-MANAGER-R006 Serve the scion-sdk 0.16 line: move the pin, relock, and bind the test.
 - [ ] T007 [US1] CONN-ADB-MANAGER-R007 Add the device identity receipt: freeze the model, serve the read through the existing inventory call, and bind the tests.
+- [ ] T008 [US1] CONN-ADB-MANAGER-R008 Serve the surface through the package aggregator: keep the declaration module as the re-export, keep the served surface byte-identical and bind the differential test.
