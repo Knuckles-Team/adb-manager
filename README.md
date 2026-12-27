@@ -1,7 +1,5 @@
 # adb-manager
 
-![PyPI - Version](https://img.shields.io/pypi/v/adb-manager)
-![PyPI - License](https://img.shields.io/pypi/l/adb-manager)
 ![GitHub last commit](https://img.shields.io/github/last-commit/Knuckles-Team/adb-manager)
 
 > MCP connector for Android devices over the adb CLI.
@@ -54,7 +52,7 @@ Declared in `adb_manager/connector_sources.py` and served as `connector://resour
 ## Installation
 
 ```bash
-pip install adb-manager
+pip install "adb-manager @ git+https://github.com/Knuckles-Team/adb-manager"
 adb-manager --transport stdio
 ```
 
