@@ -4,9 +4,12 @@ The connector wraps the adb command-line tool, never a third-party adb
 library: every call is a fixed argv list (never a shell string, never
 ``shell=True``), runs with stdin detached (``adb shell`` inside read loops
 drains the caller's stdin), and is bounded by a timeout. Device-targeted
-calls validate their serial against ``adb devices`` first, and arguments
-that reach a device shell are quoted so the device re-parses the caller's
-argv instead of a shell string.
+calls validate their serial against ``adb devices`` first — or against
+``fastboot devices`` for a fastboot call, because a fastboot device never
+appears in the adb listing — and arguments that reach a device shell are
+quoted so the device re-parses the caller's argv instead of a shell string.
+The fastboot binary ships beside adb in the platform-tools; ``run_fastboot``
+runs its own fixed argv lists through the same wrapper.
 """
 
 from __future__ import annotations
@@ -26,6 +29,10 @@ DEFAULT_TIMEOUT = 120.0
 #: The ``adb devices`` state that marks a device usable for commands.
 _READY_STATE = "device"
 
+#: The ``adb devices`` states a sideload target may hold: a device in
+#: recovery sideload mode reports ``sideload``, never ``device``.
+SIDELOAD_STATES = frozenset({"sideload"})
+
 #: Every state token ``adb devices`` can report for a device line.
 _KNOWN_STATES = frozenset(
     {
@@ -40,9 +47,14 @@ _KNOWN_STATES = frozenset(
     }
 )
 
+#: Every state token ``fastboot devices`` can report for a device line.
+_FASTBOOT_STATES = frozenset({"fastboot", "unauthorized"})
+
 _PACKAGE = re.compile(r"^[A-Za-z0-9._]+$")
 _KEYEVENT = re.compile(r"^[A-Za-z0-9_]+$")
+_PARTITION = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$")
 _REBOOT_MODES = frozenset({"bootloader", "sideload"})
+_FASTBOOT_REBOOT_MODES = frozenset({"bootloader"})
 _ENDPOINT_HOSTNAME = re.compile(
     r"^[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?"
     r"(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?)*$"
@@ -136,6 +148,44 @@ def validate_reboot_mode(mode: str | None) -> str | None:
     if mode is not None and mode not in _REBOOT_MODES:
         raise AdbError("BAD_REBOOT_MODE", f"{mode!r} is not a reboot mode")
     return mode
+
+
+def validate_partition(partition: str) -> str:
+    """The fastboot partition name, refused when it is not a plain token.
+
+    Partition names are device-specific, so the shape is the contract: a
+    ``-``-leading or empty value would reach ``fastboot``'s own option
+    parser, so it is refused with the shape itself.
+    """
+    if not _PARTITION.match(partition):
+        raise AdbError("BAD_PARTITION", f"{partition!r} is not a partition name")
+    return partition
+
+
+def validate_fastboot_reboot_mode(mode: str | None) -> str | None:
+    """The fastboot reboot mode, refused when fastboot does not know it."""
+    if mode is not None and mode not in _FASTBOOT_REBOOT_MODES:
+        raise AdbError("BAD_REBOOT_MODE", f"{mode!r} is not a fastboot reboot mode")
+    return mode
+
+
+def fastboot_path_from(environ: Mapping[str, str]) -> str:
+    """The fastboot executable: ``ADB_MANAGER_FASTBOOT``, else the dirname of ``ADB_MANAGER_ADB``, else ``fastboot`` on ``PATH``.
+
+    fastboot ships beside adb in the platform-tools, so the adb directory
+    is the default home; when neither setting names a directory the bare
+    ``fastboot`` on ``PATH`` is the answer, and a run that finds no such
+    binary refuses with its own code.
+    """
+    override = environ.get("ADB_MANAGER_FASTBOOT")
+    if override:
+        return override
+    adb = environ.get("ADB_MANAGER_ADB")
+    if adb:
+        parent = Path(adb).parent
+        if str(parent) not in (".", ""):
+            return str(parent / "fastboot")
+    return "fastboot"
 
 
 def _endpoint_reason(value: str) -> str:
@@ -268,6 +318,40 @@ def parse_mdns_services(text: str) -> list[dict[str, str]]:
     return services
 
 
+def parse_fastboot_devices(text: str) -> list[dict[str, str]]:
+    """One record per line of ``fastboot devices`` output.
+
+    The listing is ``serial<TAB>state`` — ``fastboot`` for a device in
+    fastboot mode — and a serial may itself contain spaces in the
+    space-aligned form, so the first token that is a known fastboot state
+    is the state column and everything before it is the serial.
+    """
+    records: list[dict[str, str]] = []
+    for line in text.splitlines():
+        line = line.strip()
+        if not line or line.startswith(("*", "#")):
+            continue
+        if "\t" in line:
+            serial, _, state = line.partition("\t")
+            if serial.strip() and state.strip():
+                records.append({"serial": serial.strip(), "state": state.strip()})
+            continue
+        tokens = line.split()
+        state_at = next(
+            (index for index, token in enumerate(tokens) if token in _FASTBOOT_STATES),
+            None,
+        )
+        if state_at is None or state_at == 0:
+            continue
+        record = {"serial": " ".join(tokens[:state_at]), "state": tokens[state_at]}
+        for token in tokens[state_at + 1 :]:
+            key, sep, value = token.partition(":")
+            if sep and key:
+                record[key] = value
+        records.append(record)
+    return records
+
+
 def parse_package_info(text: str) -> dict[str, Any]:
     """The version fields of ``dumpsys package`` output, plus the raw dump."""
     version_name = re.search(r"versionName=(\S+)", text)
@@ -323,50 +407,73 @@ def _env_timeout(value: str | None) -> float:
 class AdbCli:
     """The adb CLI, wrapped: fixed argv, detached stdin, bounded, validated."""
 
-    def __init__(self, adb: str = "adb", timeout: float = DEFAULT_TIMEOUT) -> None:
+    def __init__(
+        self,
+        adb: str = "adb",
+        timeout: float = DEFAULT_TIMEOUT,
+        fastboot: str | None = None,
+    ) -> None:
         self._adb = adb
         self._timeout = timeout
+        self._fastboot = fastboot
 
     @classmethod
     def from_env(cls, environ: Mapping[str, str] = os.environ) -> AdbCli:
-        """The client the settings declare: ``ADB_MANAGER_ADB``, ``ADB_MANAGER_TIMEOUT``."""
+        """The client the settings declare: ``ADB_MANAGER_ADB``, ``ADB_MANAGER_FASTBOOT``, ``ADB_MANAGER_TIMEOUT``."""
         return cls(
             adb=environ.get("ADB_MANAGER_ADB") or "adb",
             timeout=_env_timeout(environ.get("ADB_MANAGER_TIMEOUT")),
+            fastboot=fastboot_path_from(environ),
         )
 
     def run(self, *argv: str, timeout: float | None = None) -> str:
         """Run one fixed adb argv list; the text it wrote to stdout."""
         return self._run(argv, timeout, binary=False)
 
+    def run_fastboot(self, *argv: str, timeout: float | None = None) -> str:
+        """Run one fixed fastboot argv list; the text it wrote to stdout."""
+        return self._run(argv, timeout, binary=False, fastboot=True)
+
     def run_bytes(self, *argv: str, timeout: float | None = None) -> bytes:
         """Run one fixed adb argv list; the bytes it wrote to stdout."""
         return self._run(argv, timeout, binary=True)
 
-    def _run(self, argv: tuple[str, ...], timeout: float | None, binary: bool) -> Any:
-        command = (self._adb, *argv)
+    def _run(
+        self,
+        argv: tuple[str, ...],
+        timeout: float | None,
+        binary: bool,
+        fastboot: bool = False,
+    ) -> Any:
+        program = (self._fastboot or "fastboot") if fastboot else self._adb
+        name = "fastboot" if fastboot else "adb"
         try:
             proc = subprocess.run(
-                command,
+                (program, *argv),
                 stdin=subprocess.DEVNULL,
                 capture_output=True,
                 timeout=timeout if timeout is not None else self._timeout,
                 check=False,
             )
         except FileNotFoundError:
+            if fastboot:
+                raise AdbError(
+                    "FASTBOOT_NOT_FOUND",
+                    f"the fastboot executable {program!r} does not exist or is not on PATH",
+                ) from None
             raise AdbError(
                 "ADB_NOT_FOUND",
                 f"the adb executable {self._adb!r} does not exist or is not on PATH",
             ) from None
         except subprocess.TimeoutExpired:
             raise AdbError(
-                "ADB_TIMEOUT", f"adb {' '.join(argv[:2])} ran past its bound"
+                "ADB_TIMEOUT", f"{name} {' '.join(argv[:2])} ran past its bound"
             ) from None
         if proc.returncode != 0:
             stderr = proc.stderr.decode("utf-8", "replace").strip()
             raise AdbError(
                 "COMMAND_FAILED",
-                stderr or f"adb exited with code {proc.returncode}",
+                stderr or f"{name} exited with code {proc.returncode}",
                 stderr,
             )
         return proc.stdout if binary else proc.stdout.decode("utf-8", "replace")
@@ -375,13 +482,36 @@ class AdbCli:
         """The devices the adb server sees, with their state and details."""
         return parse_device_details(self.run("devices", "-l"))
 
-    def require_serial(self, serial: str) -> None:
-        """Refuse every serial the adb server does not hold in the ready state."""
-        states = parse_device_states(self.run("devices"))
-        state = states.get(serial)
+    def fastboot_devices(self) -> list[dict[str, str]]:
+        """The devices the fastboot host sees, with their state and details."""
+        return parse_fastboot_devices(self.run_fastboot("devices"))
+
+    def require_serial(self, serial: str, states: frozenset[str] | None = None) -> None:
+        """Refuse every serial the adb server does not hold in an allowed state."""
+        allowed = states if states is not None else frozenset({_READY_STATE})
+        seen = parse_device_states(self.run("devices"))
+        state = seen.get(serial)
         if state is None:
             raise AdbError(
                 "DEVICE_NOT_FOUND", f"the adb server holds no device {serial!r}"
             )
-        if state != _READY_STATE:
+        if state not in allowed:
             raise AdbError("DEVICE_NOT_READY", f"device {serial!r} is {state}")
+
+    def require_fastboot_serial(self, serial: str) -> None:
+        """Refuse every serial the fastboot host does not hold in fastboot mode.
+
+        A fastboot device never appears in ``adb devices``, so the fastboot
+        listing is the only inventory that knows it.
+        """
+        seen = {record["serial"]: record["state"] for record in self.fastboot_devices()}
+        state = seen.get(serial)
+        if state is None:
+            raise AdbError(
+                "DEVICE_NOT_FOUND", f"the fastboot host holds no device {serial!r}"
+            )
+        if state != "fastboot":
+            raise AdbError(
+                "DEVICE_NOT_READY",
+                f"device {serial!r} is {state}, not in fastboot mode",
+            )

@@ -15,6 +15,7 @@ from typing import Any
 from scion_sdk.mcp.destructive import destructive_operation
 
 from .adb_cli import (
+    SIDELOAD_STATES,
     AdbCli,
     AdbError,
     confine_host_path,
@@ -25,11 +26,13 @@ from .adb_cli import (
     parse_packages,
     quote_device_arg,
     validate_endpoint,
+    validate_fastboot_reboot_mode,
     validate_filter_specs,
     validate_keyevent,
     validate_package,
     validate_package_filter,
     validate_pairing_code,
+    validate_partition,
     validate_reboot_mode,
 )
 
@@ -38,6 +41,10 @@ LOGCAT_LINES = 200
 
 #: The seconds an APK install may run; installs outlast a read.
 INSTALL_TIMEOUT = 300.0
+
+#: The seconds a partition write or a recovery sideload may run; both
+#: stream whole images and outlast a read, like an APK install.
+IMAGE_TIMEOUT = 600.0
 
 
 class Api:
@@ -312,3 +319,67 @@ class Api:
     def mdns_services(self) -> dict[str, Any]:
         """GET /inventory/mdns: List the mDNS services the adb server has discovered, each with its service name, transport and connect address."""
         return {"services": parse_mdns_services(self._adb.run("mdns", "services"))}
+
+    def fastboot_devices(self) -> dict[str, Any]:
+        """GET /inventory/fastboot: List the devices the fastboot host sees, each with its serial and state."""
+        return {"devices": self._adb.fastboot_devices()}
+
+    @destructive_operation
+    def fastboot_flash(
+        self, serial: str, partition: str, image_path: str
+    ) -> dict[str, Any]:
+        """POST /control/fastboot/flash: Write one host image to one device partition; the write is irreversible and the image must exist under the host root."""
+        validate_partition(partition)
+        image = self._host_path(image_path)
+        if not image.is_file():
+            raise AdbError("FILE_NOT_FOUND", f"no host file at {image_path!r}")
+        self._adb.require_fastboot_serial(serial)
+        return {
+            "output": self._adb.run_fastboot(
+                "-s",
+                serial,
+                "flash",
+                partition,
+                str(image),
+                timeout=IMAGE_TIMEOUT,
+            )
+        }
+
+    @destructive_operation
+    def fastboot_erase(self, serial: str, partition: str) -> dict[str, Any]:
+        """POST /control/fastboot/erase: Erase one device partition; the erase is irreversible."""
+        validate_partition(partition)
+        self._adb.require_fastboot_serial(serial)
+        return {"output": self._adb.run_fastboot("-s", serial, "erase", partition)}
+
+    @destructive_operation
+    def fastboot_boot(self, serial: str, image_path: str) -> dict[str, Any]:
+        """POST /control/fastboot/boot: Boot one host image once without flashing it; the device runs the image until its next reboot."""
+        image = self._host_path(image_path)
+        if not image.is_file():
+            raise AdbError("FILE_NOT_FOUND", f"no host file at {image_path!r}")
+        self._adb.require_fastboot_serial(serial)
+        return {"output": self._adb.run_fastboot("-s", serial, "boot", str(image))}
+
+    @destructive_operation
+    def fastboot_reboot(self, serial: str, mode: str | None = None) -> dict[str, Any]:
+        """POST /control/fastboot/reboot: Reboot a fastboot device; mode may be bootloader to answer in the bootloader."""
+        mode = validate_fastboot_reboot_mode(mode)
+        self._adb.require_fastboot_serial(serial)
+        argv = ["-s", serial, "reboot"]
+        if mode:
+            argv.append(mode)
+        return {"output": self._adb.run_fastboot(*argv)}
+
+    @destructive_operation
+    def sideload(self, serial: str, zip_path: str) -> dict[str, Any]:
+        """POST /control/devices/{serial}/sideload: Sideload one host zip to a device in sideload mode, such as a recovery ROM from TWRP."""
+        zip_file = self._host_path(zip_path)
+        if not zip_file.is_file():
+            raise AdbError("FILE_NOT_FOUND", f"no host file at {zip_path!r}")
+        self._adb.require_serial(serial, SIDELOAD_STATES)
+        return {
+            "output": self._adb.run(
+                "-s", serial, "sideload", str(zip_file), timeout=IMAGE_TIMEOUT
+            )
+        }

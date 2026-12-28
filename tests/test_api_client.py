@@ -5,8 +5,8 @@ from unittest.mock import MagicMock
 import pytest
 from scion_sdk.mcp.destructive import is_declared_destructive
 
-from adb_manager.adb_cli import AdbError
-from adb_manager.api_client import INSTALL_TIMEOUT, Api
+from adb_manager.adb_cli import SIDELOAD_STATES, AdbError
+from adb_manager.api_client import IMAGE_TIMEOUT, INSTALL_TIMEOUT, Api
 
 SERIAL = "emulator-5554"
 PKG = "com.example.app"
@@ -119,6 +119,36 @@ OPERATIONS = (
         ("run", ("disconnect", "192.0.2.10:41123"), {}),
     ),
     ("mdns_services", {}, ("run", ("mdns", "services"), {})),
+    ("fastboot_devices", {}, ("fastboot_devices", (), {})),
+    (
+        "fastboot_flash",
+        {"serial": SERIAL, "partition": "boot", "image_path": "{apk}"},
+        (
+            "run_fastboot",
+            ("-s", SERIAL, "flash", "boot", "{apk}"),
+            {"timeout": IMAGE_TIMEOUT},
+        ),
+    ),
+    (
+        "fastboot_erase",
+        {"serial": SERIAL, "partition": "boot"},
+        ("run_fastboot", ("-s", SERIAL, "erase", "boot"), {}),
+    ),
+    (
+        "fastboot_boot",
+        {"serial": SERIAL, "image_path": "{apk}"},
+        ("run_fastboot", ("-s", SERIAL, "boot", "{apk}"), {}),
+    ),
+    (
+        "fastboot_reboot",
+        {"serial": SERIAL},
+        ("run_fastboot", ("-s", SERIAL, "reboot"), {}),
+    ),
+    (
+        "sideload",
+        {"serial": SERIAL, "zip_path": "{apk}"},
+        ("run", ("-s", SERIAL, "sideload", "{apk}"), {"timeout": IMAGE_TIMEOUT}),
+    ),
 )
 
 DESTRUCTIVE = (
@@ -139,6 +169,11 @@ DESTRUCTIVE = (
     "pair_device",
     "connect_device",
     "disconnect_device",
+    "fastboot_flash",
+    "fastboot_erase",
+    "fastboot_boot",
+    "fastboot_reboot",
+    "sideload",
 )
 
 #: The operations that run before any device is visible: registration and
@@ -150,6 +185,18 @@ NO_SERIAL = frozenset(
         "pair_device",
         "connect_device",
         "disconnect_device",
+        "fastboot_devices",
+    }
+)
+
+#: The operations whose serial is validated against the fastboot listing:
+#: a fastboot device never appears in ``adb devices``.
+FASTBOOT_SERIAL = frozenset(
+    {
+        "fastboot_flash",
+        "fastboot_erase",
+        "fastboot_boot",
+        "fastboot_reboot",
     }
 )
 
@@ -158,7 +205,9 @@ def _fake_adb() -> MagicMock:
     adb = MagicMock()
     adb.run.return_value = ""
     adb.run_bytes.return_value = b"\x89PNG"
+    adb.run_fastboot.return_value = ""
     adb.devices.return_value = []
+    adb.fastboot_devices.return_value = []
     return adb
 
 
@@ -179,7 +228,14 @@ def test_each_operation_calls_its_endpoint(name, arguments, expected, tmp_path):
     adb = _fake_adb()
     getattr(Api(adb, host_root=root), name)(**arguments)
     if name not in NO_SERIAL:
-        adb.require_serial.assert_called_once_with(arguments["serial"])
+        if name in FASTBOOT_SERIAL:
+            adb.require_fastboot_serial.assert_called_once_with(arguments["serial"])
+        elif name == "sideload":
+            adb.require_serial.assert_called_once_with(
+                arguments["serial"], SIDELOAD_STATES
+            )
+        else:
+            adb.require_serial.assert_called_once_with(arguments["serial"])
     called = getattr(adb, expected[0])
     called.assert_called_once()
     assert called.call_args.args == expected_argv

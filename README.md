@@ -8,7 +8,7 @@
 
 The SDK serves everything over MCP: tools, prompts, skills, ontology resources and the data-source declaration (`connector://resources`).
 
-The connector wraps the `adb` command-line tool as fixed argv subprocesses: no shell string, stdin detached, every call bounded by a timeout and every device serial checked against `adb devices` before the call. It needs an `adb` executable (the Android platform-tools) and an adb server that already sees the devices over USB or TLS; it never starts or stops that server. `pair_device`, `connect_device` and `disconnect_device` register endpoints with the running server — registration precedes any visible device, so they carry no serial check — and `mdns_services` reads what the server's discovery found; the pairing port differs from the connect port, and the discovery listing reveals the connect endpoint. It runs with the privileges of the serving user, and every host file it reads or writes stays under one host directory. See `specs/adb-manager/`.
+The connector wraps the `adb` command-line tool as fixed argv subprocesses: no shell string, stdin detached, every call bounded by a timeout and every device serial checked against `adb devices` before the call. It needs an `adb` executable (the Android platform-tools) and an adb server that already sees the devices over USB or TLS; it never starts or stops that server. `pair_device`, `connect_device` and `disconnect_device` register endpoints with the running server — registration precedes any visible device, so they carry no serial check — and `mdns_services` reads what the server's discovery found; the pairing port differs from the connect port, and the discovery listing reveals the connect endpoint. The `fastboot_*` tools drive the fastboot binary that ships beside adb — `ADB_MANAGER_FASTBOOT` overrides its location — and a fastboot device never appears in `adb devices`, so those tools validate their serial against `fastboot devices`; `sideload` streams a host zip to a device the adb server holds in sideload mode. It runs with the privileges of the serving user, and every host file it reads or writes stays under one host directory. See `specs/adb-manager/`.
 
 ## Tools
 
@@ -41,6 +41,12 @@ The SDK serves one tool per `Api` method of `adb_manager/api_client.py`, named `
 | `adb_manager_connect_device` | destructive | Register one wireless endpoint with the adb server and connect to it; the endpoint is the host:port the mDNS discovery reveals. |
 | `adb_manager_disconnect_device` | destructive | Drop one wireless endpoint the adb server has registered. |
 | `adb_manager_mdns_services` | read | List the mDNS services the adb server has discovered, each with its service name, transport and connect address. |
+| `adb_manager_fastboot_devices` | read | List the devices the fastboot host sees, each with its serial and state. |
+| `adb_manager_fastboot_flash` | destructive | Write one host image to one device partition; the write is irreversible and the image must exist under the host root. |
+| `adb_manager_fastboot_erase` | destructive | Erase one device partition; the erase is irreversible. |
+| `adb_manager_fastboot_boot` | destructive | Boot one host image once without flashing it; the device runs the image until its next reboot. |
+| `adb_manager_fastboot_reboot` | destructive | Reboot a fastboot device; mode may be bootloader to answer in the bootloader. |
+| `adb_manager_sideload` | destructive | Sideload one host zip to a device in sideload mode, such as a recovery ROM from TWRP. |
 
 ## Data sources
 
@@ -67,8 +73,9 @@ For HTTP, `adb-manager --transport streamable-http --host 0.0.0.0 --port 8000`. 
 | Variable | Kind | Meaning |
 |---|---|---|
 | `ADB_MANAGER_ADB` | Executable | The adb executable; default `adb` on `PATH`. |
-| `ADB_MANAGER_TIMEOUT` | Limit | The seconds one adb call may run; default 120. An APK install has its own 300 s bound. |
-| `ADB_MANAGER_HOST_ROOT` | Directory | The host directory every host path (`dest`, `local`, `path`) stays under; default the server's working directory. A path outside it is refused. |
+| `ADB_MANAGER_FASTBOOT` | Executable | The fastboot executable; default the `fastboot` beside the adb executable, else `fastboot` on `PATH`. |
+| `ADB_MANAGER_TIMEOUT` | Limit | The seconds one adb call may run; default 120. An APK install has its own 300 s bound; a partition write and a sideload stream whole images under a 600 s bound. |
+| `ADB_MANAGER_HOST_ROOT` | Directory | The host directory every host path (`dest`, `local`, `path`, `image_path`, `zip_path`) stays under; default the server's working directory. A path outside it is refused. |
 
 No credential is needed: device trust lives in the adb server. Transport, TLS profile and retries for the MCP side are SDK components; see the scion-sdk documentation for the inherited `SCION_*` and `MCP_*` variables.
 

@@ -11,8 +11,9 @@ Read before you change. Ask for approval before any write; delete only after the
 
 The connector wraps the `adb` command-line tool on the machine that serves it: the adb server
 must see the device (USB or TLS) before any tool can reach it, and every call runs as a fixed
-argv list with its stdin detached. Every host path (`dest`, `local`, `path`) must stay under the
-host root the operator set (`ADB_MANAGER_HOST_ROOT`); a path outside it is refused.
+argv list with its stdin detached. Every host path (`dest`, `local`, `path`, `image_path`,
+`zip_path`) must stay under the host root the operator set (`ADB_MANAGER_HOST_ROOT`); a path
+outside it is refused.
 
 ## Inventory
 
@@ -47,3 +48,14 @@ host root the operator set (`ADB_MANAGER_HOST_ROOT`); a path outside it is refus
 - `adb_manager_connect_device`: destructive. Register one wireless endpoint with the adb server and connect to it; the endpoint is the host:port the mDNS discovery reveals.
 - `adb_manager_disconnect_device`: destructive. Drop one wireless endpoint the adb server has registered.
 - `adb_manager_mdns_services`: read. List the mDNS services the adb server has discovered, each with its service name, transport and connect address.
+
+## Fastboot and sideloading
+
+A fastboot device never appears in `adb devices`; these tools validate their serial against `fastboot devices`, and `sideload` validates against the sideload state of `adb devices`.
+
+- `adb_manager_fastboot_devices`: read. List the devices the fastboot host sees, each with its serial and state.
+- `adb_manager_fastboot_flash`: destructive. Write one host image to one device partition; the write is irreversible and the image must exist under the host root.
+- `adb_manager_fastboot_erase`: destructive. Erase one device partition; the erase is irreversible.
+- `adb_manager_fastboot_boot`: destructive. Boot one host image once without flashing it; the device runs the image until its next reboot.
+- `adb_manager_fastboot_reboot`: destructive. Reboot a fastboot device; mode may be bootloader to answer in the bootloader.
+- `adb_manager_sideload`: destructive. Sideload one host zip to a device in sideload mode, such as a recovery ROM from TWRP.
