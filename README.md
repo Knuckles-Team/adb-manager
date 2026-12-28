@@ -8,11 +8,11 @@
 
 The SDK serves everything over MCP: tools, prompts, skills, ontology resources and the data-source declaration (`connector://resources`).
 
-The connector wraps the `adb` command-line tool as fixed argv subprocesses: no shell string, stdin detached, every call bounded by a timeout and every device serial checked against `adb devices` before the call. It needs an `adb` executable (the Android platform-tools) and an adb server that already sees the devices over USB or TLS; it never starts or stops that server. It runs with the privileges of the serving user, and every host file it reads or writes stays under one host directory. See `specs/adb-manager/`.
+The connector wraps the `adb` command-line tool as fixed argv subprocesses: no shell string, stdin detached, every call bounded by a timeout and every device serial checked against `adb devices` before the call. It needs an `adb` executable (the Android platform-tools) and an adb server that already sees the devices over USB or TLS; it never starts or stops that server. `pair_device`, `connect_device` and `disconnect_device` register endpoints with the running server — registration precedes any visible device, so they carry no serial check — and `mdns_services` reads what the server's discovery found; the pairing port differs from the connect port, and the discovery listing reveals the connect endpoint. It runs with the privileges of the serving user, and every host file it reads or writes stays under one host directory. See `specs/adb-manager/`.
 
 ## Tools
 
-The SDK serves one tool per `Api` method of `adb_manager/api_client.py`, named `<prefix>_<method>`. The verb in each docstring sets the risk class. `shell`, `uninstall_package`, `clear_app_data` and `reboot_device` are destructive: the SDK asks the caller to confirm before they run.
+The SDK serves one tool per `Api` method of `adb_manager/api_client.py`, named `<prefix>_<method>`. The verb in each docstring sets the risk class: every write-verb operation is destructive, so the SDK asks the caller to confirm before it runs; the reads never ask.
 
 | Tool | Risk | What it does |
 |---|---|---|
@@ -20,23 +20,27 @@ The SDK serves one tool per `Api` method of `adb_manager/api_client.py`, named `
 | `adb_manager_get_props` | read | Read the device property table; keys narrows the getprop dump to those names. |
 | `adb_manager_list_packages` | read | List installed packages; package_filter is -3 for third-party, -s for system or empty for all. |
 | `adb_manager_get_package_info` | read | Read one package record: version, code, sizes, permissions and components. |
-| `adb_manager_screencap` | read | Capture the framebuffer as PNG; dest writes the image to that host path instead of returning base64. |
+| `adb_manager_screencap` | destructive | Capture the framebuffer as PNG; dest writes the image to that host path instead of returning base64. |
 | `adb_manager_logcat_tail` | read | Read the tail of the logcat buffer; lines caps the count and filter_specs is a whitespace-separated logcat filter expression. |
 | `adb_manager_disk_usage` | read | Read the df filesystem table of the device. |
 | `adb_manager_battery_state` | read | Read the dumpsys battery record: level, health, temperature and power source. |
-| `adb_manager_pull_file` | read | Pull one device file to a host path; remote is required and dest defaults to the file name. |
+| `adb_manager_pull_file` | destructive | Pull one device file to a host path; remote is required and dest defaults to the file name. |
 | `adb_manager_shell` | destructive | Run one adb shell command on the device as a fixed argv list, never a shell string. |
-| `adb_manager_input_tap` | write | Tap one screen point on the device. |
-| `adb_manager_input_swipe` | write | Drag or swipe between two screen points over a duration in milliseconds. |
-| `adb_manager_input_text` | write | Type text into the focused field of the device. |
-| `adb_manager_keyevent` | write | Send one key event by name or keycode, such as BACK or KEYCODE_HOME. |
-| `adb_manager_install_apk` | write | Install one host APK on the device; reinstall and grant_permissions map to adb install flags. |
-| `adb_manager_push_file` | write | Push one host file to a device path. |
-| `adb_manager_pm_disable` | write | Disable one package for user 0; reversible with pm_enable. |
-| `adb_manager_pm_enable` | write | Re-enable one disabled package for user 0. |
+| `adb_manager_input_tap` | destructive | Tap one screen point on the device. |
+| `adb_manager_input_swipe` | destructive | Drag or swipe between two screen points over a duration in milliseconds. |
+| `adb_manager_input_text` | destructive | Type text into the focused field of the device. |
+| `adb_manager_keyevent` | destructive | Send one key event by name or keycode, such as BACK or KEYCODE_HOME. |
+| `adb_manager_install_apk` | destructive | Install one host APK on the device; reinstall and grant_permissions map to adb install flags. |
+| `adb_manager_push_file` | destructive | Push one host file to a device path. |
+| `adb_manager_pm_disable` | destructive | Disable one package for user 0; reversible with pm_enable. |
+| `adb_manager_pm_enable` | destructive | Re-enable one disabled package for user 0. |
 | `adb_manager_uninstall_package` | destructive | Uninstall one package from the device; keep_data preserves its data for a later reinstall. |
 | `adb_manager_clear_app_data` | destructive | Erase all data of one app package with pm clear. |
 | `adb_manager_reboot_device` | destructive | Reboot the device; mode defaults to the system and may be bootloader or sideload. |
+| `adb_manager_pair_device` | destructive | Pair the adb server with one wireless endpoint; addr names the pairing port, which differs from the connect port, and code is the six-to-eight-digit code the device shows. |
+| `adb_manager_connect_device` | destructive | Register one wireless endpoint with the adb server and connect to it; the endpoint is the host:port the mDNS discovery reveals. |
+| `adb_manager_disconnect_device` | destructive | Drop one wireless endpoint the adb server has registered. |
+| `adb_manager_mdns_services` | read | List the mDNS services the adb server has discovered, each with its service name, transport and connect address. |
 
 ## Data sources
 

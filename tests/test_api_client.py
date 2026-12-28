@@ -103,9 +103,55 @@ OPERATIONS = (
         ("run", ("-s", SERIAL, "shell", "pm", "clear", PKG), {}),
     ),
     ("reboot_device", {"serial": SERIAL}, ("run", ("-s", SERIAL, "reboot"), {})),
+    (
+        "pair_device",
+        {"addr": "192.0.2.10:37003", "code": "12345678"},
+        ("run", ("pair", "192.0.2.10:37003", "12345678"), {}),
+    ),
+    (
+        "connect_device",
+        {"addr": "192.0.2.10:41123"},
+        ("run", ("connect", "192.0.2.10:41123"), {}),
+    ),
+    (
+        "disconnect_device",
+        {"addr": "192.0.2.10:41123"},
+        ("run", ("disconnect", "192.0.2.10:41123"), {}),
+    ),
+    ("mdns_services", {}, ("run", ("mdns", "services"), {})),
 )
 
-DESTRUCTIVE = ("shell", "uninstall_package", "clear_app_data", "reboot_device")
+DESTRUCTIVE = (
+    "screencap",
+    "pull_file",
+    "shell",
+    "input_tap",
+    "input_swipe",
+    "input_text",
+    "keyevent",
+    "install_apk",
+    "push_file",
+    "pm_disable",
+    "pm_enable",
+    "uninstall_package",
+    "clear_app_data",
+    "reboot_device",
+    "pair_device",
+    "connect_device",
+    "disconnect_device",
+)
+
+#: The operations that run before any device is visible: registration and
+#: discovery name no serial, so no device check gates them.
+NO_SERIAL = frozenset(
+    {
+        "list_devices",
+        "mdns_services",
+        "pair_device",
+        "connect_device",
+        "disconnect_device",
+    }
+)
 
 
 def _fake_adb() -> MagicMock:
@@ -132,7 +178,7 @@ def test_each_operation_calls_its_endpoint(name, arguments, expected, tmp_path):
     )
     adb = _fake_adb()
     getattr(Api(adb, host_root=root), name)(**arguments)
-    if name != "list_devices":
+    if name not in NO_SERIAL:
         adb.require_serial.assert_called_once_with(arguments["serial"])
     called = getattr(adb, expected[0])
     called.assert_called_once()

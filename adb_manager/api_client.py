@@ -1,8 +1,10 @@
 """The Adb Manager operations, generated from adb-surface.json. The SDK serves one MCP tool per public method.
 
 The verb in each docstring sets the tool's risk class: GET is read-only,
-PUT and POST write, DELETE is destructive and asks the caller to confirm.
-Every method runs one fixed adb argv list through :mod:`adb_manager.adb_cli`.
+and every write-verb method (PUT, POST, DELETE) carries the destructive
+declaration, so the SDK asks the caller to confirm before it runs and the
+served effect follows the verb. Every method runs one fixed adb argv list
+through :mod:`adb_manager.adb_cli`.
 """
 
 import base64
@@ -18,13 +20,16 @@ from .adb_cli import (
     confine_host_path,
     parse_battery,
     parse_getprop,
+    parse_mdns_services,
     parse_package_info,
     parse_packages,
     quote_device_arg,
+    validate_endpoint,
     validate_filter_specs,
     validate_keyevent,
     validate_package,
     validate_package_filter,
+    validate_pairing_code,
     validate_reboot_mode,
 )
 
@@ -80,6 +85,7 @@ class Api:
         text = self._adb.run("-s", serial, "shell", "dumpsys", "package", package)
         return {"package": package, **parse_package_info(text)}
 
+    @destructive_operation
     def screencap(self, serial: str, dest: str | None = None) -> dict[str, Any]:
         """POST /inventory/devices/{serial}/screencap: Capture the framebuffer as PNG; dest writes the image to that host path instead of returning base64."""
         self._adb.require_serial(serial)
@@ -121,6 +127,7 @@ class Api:
         text = self._adb.run("-s", serial, "shell", "dumpsys", "battery")
         return {"observations": [{"serial": serial, **parse_battery(text)}]}
 
+    @destructive_operation
     def pull_file(
         self, serial: str, remote: str | None = None, dest: str | None = None
     ) -> dict[str, Any]:
@@ -149,6 +156,7 @@ class Api:
         ]
         return {"output": self._adb.run(*argv)}
 
+    @destructive_operation
     def input_tap(self, serial: str, x: int, y: int) -> dict[str, Any]:
         """POST /control/devices/{serial}/input/tap: Tap one screen point on the device."""
         self._adb.require_serial(serial)
@@ -158,6 +166,7 @@ class Api:
             )
         }
 
+    @destructive_operation
     def input_swipe(
         self,
         serial: str,
@@ -184,6 +193,7 @@ class Api:
             argv.append(str(duration_ms))
         return {"output": self._adb.run(*argv)}
 
+    @destructive_operation
     def input_text(self, serial: str, text: str) -> dict[str, Any]:
         """POST /control/devices/{serial}/input/text: Type text into the focused field of the device."""
         self._adb.require_serial(serial)
@@ -193,6 +203,7 @@ class Api:
             )
         }
 
+    @destructive_operation
     def keyevent(self, serial: str, key: str) -> dict[str, Any]:
         """POST /control/devices/{serial}/input/keyevent: Send one key event by name or keycode, such as BACK or KEYCODE_HOME."""
         self._adb.require_serial(serial)
@@ -201,6 +212,7 @@ class Api:
             "output": self._adb.run("-s", serial, "shell", "input", "keyevent", key)
         }
 
+    @destructive_operation
     def install_apk(
         self,
         serial: str,
@@ -221,6 +233,7 @@ class Api:
         argv.append(str(apk))
         return {"output": self._adb.run(*argv, timeout=INSTALL_TIMEOUT)}
 
+    @destructive_operation
     def push_file(self, serial: str, local: str, remote: str) -> dict[str, Any]:
         """POST /control/devices/{serial}/push: Push one host file to a device path."""
         self._adb.require_serial(serial)
@@ -229,6 +242,7 @@ class Api:
             raise AdbError("FILE_NOT_FOUND", f"no host file at {local!r}")
         return {"output": self._adb.run("-s", serial, "push", str(source), remote)}
 
+    @destructive_operation
     def pm_disable(self, serial: str, package: str) -> dict[str, Any]:
         """POST /control/devices/{serial}/pm/disable: Disable one package for user 0; reversible with pm_enable."""
         self._adb.require_serial(serial)
@@ -239,6 +253,7 @@ class Api:
             )
         }
 
+    @destructive_operation
     def pm_enable(self, serial: str, package: str) -> dict[str, Any]:
         """POST /control/devices/{serial}/pm/enable: Re-enable one disabled package for user 0."""
         self._adb.require_serial(serial)
@@ -274,3 +289,26 @@ class Api:
         if mode:
             argv.append(mode)
         return {"output": self._adb.run(*argv)}
+
+    @destructive_operation
+    def pair_device(self, addr: str, code: str) -> dict[str, Any]:
+        """POST /control/pairing: Pair the adb server with one wireless endpoint; addr names the pairing port, which differs from the connect port, and code is the six-to-eight-digit code the device shows."""
+        validate_endpoint(addr)
+        validate_pairing_code(code)
+        return {"output": self._adb.run("pair", addr, code)}
+
+    @destructive_operation
+    def connect_device(self, addr: str) -> dict[str, Any]:
+        """POST /control/connections: Register one wireless endpoint with the adb server and connect to it; the endpoint is the host:port the mDNS discovery reveals."""
+        validate_endpoint(addr)
+        return {"output": self._adb.run("connect", addr)}
+
+    @destructive_operation
+    def disconnect_device(self, addr: str) -> dict[str, Any]:
+        """POST /control/connections: Drop one wireless endpoint the adb server has registered."""
+        validate_endpoint(addr)
+        return {"output": self._adb.run("disconnect", addr)}
+
+    def mdns_services(self) -> dict[str, Any]:
+        """GET /inventory/mdns: List the mDNS services the adb server has discovered, each with its service name, transport and connect address."""
+        return {"services": parse_mdns_services(self._adb.run("mdns", "services"))}
