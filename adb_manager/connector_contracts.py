@@ -28,6 +28,7 @@ EFFECTS = {
     "adb_manager_disk_usage": "read",
     "adb_manager_battery_state": "read",
     "adb_manager_mdns_services": "read",
+    "adb_manager_fastboot_devices": "read",
 }
 
 CONTRACTS = (
@@ -442,6 +443,108 @@ CONTRACTS = (
         ),
         "Pair, connect and disconnect wireless endpoints and read the mDNS discovery the adb server holds.",
     ),
+    ToolUseContract(
+        "adb-manager-fastboot",
+        (
+            ToolStep("adb_manager_fastboot_devices", params=(), result=("devices",)),
+            ToolStep(
+                "adb_manager_fastboot_flash",
+                params=("serial", "partition", "image_path"),
+                result=("output",),
+                refusals=(
+                    Refusal(
+                        "DEVICE_NOT_FOUND",
+                        "the serial names no device the fastboot host holds",
+                    ),
+                    Refusal(
+                        "DEVICE_NOT_READY",
+                        "the device is attached but not in fastboot mode",
+                    ),
+                    Refusal("BAD_PARTITION", "the partition name is not a plain token"),
+                    Refusal("FILE_NOT_FOUND", "the host image does not exist"),
+                    Refusal(
+                        "HOST_PATH_OUTSIDE_ROOT",
+                        "the host path resolves outside the host root",
+                    ),
+                ),
+            ),
+            ToolStep(
+                "adb_manager_fastboot_erase",
+                params=("serial", "partition"),
+                result=("output",),
+                refusals=(
+                    Refusal(
+                        "DEVICE_NOT_FOUND",
+                        "the serial names no device the fastboot host holds",
+                    ),
+                    Refusal(
+                        "DEVICE_NOT_READY",
+                        "the device is attached but not in fastboot mode",
+                    ),
+                    Refusal("BAD_PARTITION", "the partition name is not a plain token"),
+                ),
+            ),
+            ToolStep(
+                "adb_manager_fastboot_boot",
+                params=("serial", "image_path"),
+                result=("output",),
+                refusals=(
+                    Refusal(
+                        "DEVICE_NOT_FOUND",
+                        "the serial names no device the fastboot host holds",
+                    ),
+                    Refusal(
+                        "DEVICE_NOT_READY",
+                        "the device is attached but not in fastboot mode",
+                    ),
+                    Refusal("FILE_NOT_FOUND", "the host image does not exist"),
+                    Refusal(
+                        "HOST_PATH_OUTSIDE_ROOT",
+                        "the host path resolves outside the host root",
+                    ),
+                ),
+            ),
+            ToolStep(
+                "adb_manager_fastboot_reboot",
+                params=("serial",),
+                result=("output",),
+                refusals=(
+                    Refusal(
+                        "DEVICE_NOT_FOUND",
+                        "the serial names no device the fastboot host holds",
+                    ),
+                    Refusal(
+                        "DEVICE_NOT_READY",
+                        "the device is attached but not in fastboot mode",
+                    ),
+                    Refusal(
+                        "BAD_REBOOT_MODE", "the reboot mode is unknown to fastboot"
+                    ),
+                ),
+            ),
+            ToolStep(
+                "adb_manager_sideload",
+                params=("serial", "zip_path"),
+                result=("output",),
+                refusals=(
+                    Refusal(
+                        "DEVICE_NOT_FOUND",
+                        "the serial names no device the adb server holds",
+                    ),
+                    Refusal(
+                        "DEVICE_NOT_READY",
+                        "the device is attached but not in sideload mode",
+                    ),
+                    Refusal("FILE_NOT_FOUND", "the host zip does not exist"),
+                    Refusal(
+                        "HOST_PATH_OUTSIDE_ROOT",
+                        "the host path resolves outside the host root",
+                    ),
+                ),
+            ),
+        ),
+        "List, flash, erase, boot and reboot the fastboot device and sideload a recovery zip; every write-verb operation confirms through the SDK guard.",
+    ),
 )
 LINKS = (
     SurfaceLink(
@@ -490,6 +593,19 @@ LINKS = (
         prompts=("adb-manager-operator", "adb-manager-steward"),
         skills=("adb-manager-operations",),
     ),
+    SurfaceLink(
+        "adb-manager-fastboot",
+        tools=(
+            "adb_manager_fastboot_devices",
+            "adb_manager_fastboot_flash",
+            "adb_manager_fastboot_erase",
+            "adb_manager_fastboot_boot",
+            "adb_manager_fastboot_reboot",
+            "adb_manager_sideload",
+        ),
+        prompts=("adb-manager-operator", "adb-manager-steward"),
+        skills=("adb-manager-operations",),
+    ),
 )
 LOCATIONS = (
     DataLocation(
@@ -524,6 +640,11 @@ LOCATIONS = (
 ROLES = (
     BusinessRole(
         "steward",
-        tasks=("adb-manager-inventory", "adb-manager-control", "adb-manager-pairing"),
+        tasks=(
+            "adb-manager-inventory",
+            "adb-manager-control",
+            "adb-manager-pairing",
+            "adb-manager-fastboot",
+        ),
     ),
 )
