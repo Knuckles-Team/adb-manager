@@ -8,4 +8,4 @@
 - [x] T006 [US1] CONN-ADB-MANAGER-R006 Serve the scion-sdk 0.16 line: move the pin, relock, and bind the test.
 - [ ] T007 [US1] CONN-ADB-MANAGER-R007 Add the device identity receipt: freeze the model, serve the read through the existing inventory call, and bind the tests.
 - [ ] T008 [US1] CONN-ADB-MANAGER-R008 Serve the surface through the package aggregator: keep the declaration module as the re-export, keep the served surface byte-identical and bind the differential test.
-- [ ] T009 [US1] CONN-ADB-MANAGER-R009 Wireless pairing and connection management: pair, connect, disconnect and mdns services through fixed argv with endpoint and pairing-code validators, and bind the tests.
+- [x] T009 [US1] CONN-ADB-MANAGER-R009 Wireless pairing and connection management: pair, connect, disconnect and mdns services through fixed argv with endpoint and pairing-code validators, and bind the tests.

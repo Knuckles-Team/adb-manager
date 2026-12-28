@@ -8,7 +8,7 @@
 
 The SDK serves everything over MCP: tools, prompts, skills, ontology resources and the data-source declaration (`connector://resources`).
 
-The connector wraps the `adb` command-line tool as fixed argv subprocesses: no shell string, stdin detached, every call bounded by a timeout and every device serial checked against `adb devices` before the call. It needs an `adb` executable (the Android platform-tools) and an adb server that already sees the devices over USB or TLS; it never starts or stops that server. It runs with the privileges of the serving user, and every host file it reads or writes stays under one host directory. See `specs/adb-manager/`.
+The connector wraps the `adb` command-line tool as fixed argv subprocesses: no shell string, stdin detached, every call bounded by a timeout and every device serial checked against `adb devices` before the call. It needs an `adb` executable (the Android platform-tools) and an adb server that already sees the devices over USB or TLS; it never starts or stops that server. `pair_device`, `connect_device` and `disconnect_device` register endpoints with the running server — registration precedes any visible device, so they carry no serial check — and `mdns_services` reads what the server's discovery found; the pairing port differs from the connect port, and the discovery listing reveals the connect endpoint. It runs with the privileges of the serving user, and every host file it reads or writes stays under one host directory. See `specs/adb-manager/`.
 
 ## Tools
 
@@ -37,6 +37,10 @@ The SDK serves one tool per `Api` method of `adb_manager/api_client.py`, named `
 | `adb_manager_uninstall_package` | destructive | Uninstall one package from the device; keep_data preserves its data for a later reinstall. |
 | `adb_manager_clear_app_data` | destructive | Erase all data of one app package with pm clear. |
 | `adb_manager_reboot_device` | destructive | Reboot the device; mode defaults to the system and may be bootloader or sideload. |
+| `adb_manager_pair_device` | destructive | Pair the adb server with one wireless endpoint; addr names the pairing port, which differs from the connect port, and code is the six-to-eight-digit code the device shows. |
+| `adb_manager_connect_device` | destructive | Register one wireless endpoint with the adb server and connect to it; the endpoint is the host:port the mDNS discovery reveals. |
+| `adb_manager_disconnect_device` | destructive | Drop one wireless endpoint the adb server has registered. |
+| `adb_manager_mdns_services` | read | List the mDNS services the adb server has discovered, each with its service name, transport and connect address. |
 
 ## Data sources
 

@@ -20,13 +20,16 @@ from .adb_cli import (
     confine_host_path,
     parse_battery,
     parse_getprop,
+    parse_mdns_services,
     parse_package_info,
     parse_packages,
     quote_device_arg,
+    validate_endpoint,
     validate_filter_specs,
     validate_keyevent,
     validate_package,
     validate_package_filter,
+    validate_pairing_code,
     validate_reboot_mode,
 )
 
@@ -286,3 +289,26 @@ class Api:
         if mode:
             argv.append(mode)
         return {"output": self._adb.run(*argv)}
+
+    @destructive_operation
+    def pair_device(self, addr: str, code: str) -> dict[str, Any]:
+        """POST /control/pairing: Pair the adb server with one wireless endpoint; addr names the pairing port, which differs from the connect port, and code is the six-to-eight-digit code the device shows."""
+        validate_endpoint(addr)
+        validate_pairing_code(code)
+        return {"output": self._adb.run("pair", addr, code)}
+
+    @destructive_operation
+    def connect_device(self, addr: str) -> dict[str, Any]:
+        """POST /control/connections: Register one wireless endpoint with the adb server and connect to it; the endpoint is the host:port the mDNS discovery reveals."""
+        validate_endpoint(addr)
+        return {"output": self._adb.run("connect", addr)}
+
+    @destructive_operation
+    def disconnect_device(self, addr: str) -> dict[str, Any]:
+        """POST /control/connections: Drop one wireless endpoint the adb server has registered."""
+        validate_endpoint(addr)
+        return {"output": self._adb.run("disconnect", addr)}
+
+    def mdns_services(self) -> dict[str, Any]:
+        """GET /inventory/mdns: List the mDNS services the adb server has discovered, each with its service name, transport and connect address."""
+        return {"services": parse_mdns_services(self._adb.run("mdns", "services"))}

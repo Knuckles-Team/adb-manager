@@ -11,6 +11,7 @@ argv instead of a shell string.
 
 from __future__ import annotations
 
+import ipaddress
 import os
 import re
 import shlex
@@ -42,6 +43,15 @@ _KNOWN_STATES = frozenset(
 _PACKAGE = re.compile(r"^[A-Za-z0-9._]+$")
 _KEYEVENT = re.compile(r"^[A-Za-z0-9_]+$")
 _REBOOT_MODES = frozenset({"bootloader", "sideload"})
+_ENDPOINT_HOSTNAME = re.compile(
+    r"^[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?"
+    r"(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?)*$"
+)
+_ENDPOINT_IPV4 = re.compile(
+    r"^(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)"
+    r"(?:\.(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3}$"
+)
+_PAIRING_CODE = re.compile(r"\d{6,8}", re.ASCII)
 
 
 class AdbError(Exception):
@@ -128,6 +138,53 @@ def validate_reboot_mode(mode: str | None) -> str | None:
     return mode
 
 
+def _endpoint_reason(value: str) -> str:
+    """Why ``value`` is not a ``host:port`` endpoint; empty when it is one."""
+    if value.startswith("-"):
+        return f"{value!r} reads as an adb option, not an endpoint"
+    host, sep, port = value.rpartition(":")
+    if not sep or not host or not port:
+        return f"{value!r} is not a host:port endpoint"
+    if host.startswith("[") or host.endswith("]"):
+        bracketed = host.startswith("[") and host.endswith("]") and len(host) > 2
+        if not bracketed:
+            return f"{host!r} is not a bracketed IPv6 host"
+        try:
+            ipaddress.IPv6Address(host[1:-1])
+        except ValueError:
+            return f"{host!r} is not a bracketed IPv6 host"
+    elif host.replace(".", "").isdigit():
+        if not _ENDPOINT_IPV4.match(host):
+            return f"{host!r} is not an IPv4 address"
+    elif not _ENDPOINT_HOSTNAME.match(host):
+        return f"{host!r} is not a hostname"
+    if not port.isdigit() or not 1 <= int(port) <= 65535:
+        return f"{port!r} is not a port from 1 to 65535"
+    return ""
+
+
+def validate_endpoint(value: str) -> str:
+    """The ``host:port`` endpoint, refused when it is not an address adb can dial.
+
+    The host is an IPv4 address, a hostname or a bracketed IPv6 address and
+    the port is a number from 1 to 65535; a ``-``-leading value would reach
+    ``adb``'s own option parser, so it is refused with the shape itself.
+    """
+    reason = _endpoint_reason(value)
+    if reason:
+        raise AdbError("BAD_ENDPOINT", reason)
+    return value
+
+
+def validate_pairing_code(code: str) -> str:
+    """The pairing code, refused when it is not six to eight digits."""
+    if not _PAIRING_CODE.fullmatch(code):
+        raise AdbError(
+            "BAD_PAIRING_CODE", f"{code!r} is not a six-to-eight-digit pairing code"
+        )
+    return code
+
+
 def parse_device_states(text: str) -> dict[str, str]:
     """Serial -> state from ``adb devices`` output, which is tab separated."""
     states: dict[str, str] = {}
@@ -189,6 +246,26 @@ def parse_packages(text: str) -> list[str]:
         for line in text.splitlines()
         if line.strip().startswith("package:")
     ]
+
+
+def parse_mdns_services(text: str) -> list[dict[str, str]]:
+    """One record per line of ``adb mdns services`` output.
+
+    The listing is tab separated — service, transport and address — under a
+    header line; a listing without records holds none.
+    """
+    services: list[dict[str, str]] = []
+    for line in text.splitlines():
+        line = line.strip()
+        if not line or line.startswith(("List of", "*", "#")):
+            continue
+        parts = [part.strip() for part in line.split("\t")]
+        if len(parts) != 3 or not all(parts):
+            continue
+        services.append(
+            {"service": parts[0], "transport": parts[1], "address": parts[2]}
+        )
+    return services
 
 
 def parse_package_info(text: str) -> dict[str, Any]:

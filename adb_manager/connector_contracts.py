@@ -27,6 +27,7 @@ EFFECTS = {
     "adb_manager_logcat_tail": "read",
     "adb_manager_disk_usage": "read",
     "adb_manager_battery_state": "read",
+    "adb_manager_mdns_services": "read",
 }
 
 CONTRACTS = (
@@ -395,7 +396,51 @@ CONTRACTS = (
                 ),
             ),
         ),
-        "Drive the device: shell, input, install, push, pm disable and enable, and the three confirmed operations.",
+        "Drive the device: shell, input, install, push, pm disable and enable, and the confirmed operations; every write-verb operation confirms through the SDK guard.",
+    ),
+    ToolUseContract(
+        "adb-manager-pairing",
+        (
+            ToolStep(
+                "adb_manager_pair_device",
+                params=("addr", "code"),
+                result=("output",),
+                refusals=(
+                    Refusal(
+                        "BAD_ENDPOINT",
+                        "the endpoint is not a host:port address adb can dial",
+                    ),
+                    Refusal(
+                        "BAD_PAIRING_CODE",
+                        "the pairing code is not six to eight digits",
+                    ),
+                ),
+            ),
+            ToolStep(
+                "adb_manager_connect_device",
+                params=("addr",),
+                result=("output",),
+                refusals=(
+                    Refusal(
+                        "BAD_ENDPOINT",
+                        "the endpoint is not a host:port address adb can dial",
+                    ),
+                ),
+            ),
+            ToolStep(
+                "adb_manager_disconnect_device",
+                params=("addr",),
+                result=("output",),
+                refusals=(
+                    Refusal(
+                        "BAD_ENDPOINT",
+                        "the endpoint is not a host:port address adb can dial",
+                    ),
+                ),
+            ),
+            ToolStep("adb_manager_mdns_services", params=(), result=("services",)),
+        ),
+        "Pair, connect and disconnect wireless endpoints and read the mDNS discovery the adb server holds.",
     ),
 )
 LINKS = (
@@ -434,6 +479,17 @@ LINKS = (
         prompts=("adb-manager-operator", "adb-manager-steward"),
         skills=("adb-manager-operations",),
     ),
+    SurfaceLink(
+        "adb-manager-pairing",
+        tools=(
+            "adb_manager_pair_device",
+            "adb_manager_connect_device",
+            "adb_manager_disconnect_device",
+            "adb_manager_mdns_services",
+        ),
+        prompts=("adb-manager-operator", "adb-manager-steward"),
+        skills=("adb-manager-operations",),
+    ),
 )
 LOCATIONS = (
     DataLocation(
@@ -466,5 +522,8 @@ LOCATIONS = (
     ),
 )
 ROLES = (
-    BusinessRole("steward", tasks=("adb-manager-inventory", "adb-manager-control")),
+    BusinessRole(
+        "steward",
+        tasks=("adb-manager-inventory", "adb-manager-control", "adb-manager-pairing"),
+    ),
 )

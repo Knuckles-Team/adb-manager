@@ -40,3 +40,10 @@ host root the operator set (`ADB_MANAGER_HOST_ROOT`); a path outside it is refus
 - `adb_manager_uninstall_package`: destructive. Uninstall one package from the device; keep_data preserves its data for a later reinstall.
 - `adb_manager_clear_app_data`: destructive. Erase all data of one app package with pm clear.
 - `adb_manager_reboot_device`: destructive. Reboot the device; mode defaults to the system and may be bootloader or sideload.
+
+## Pairing
+
+- `adb_manager_pair_device`: destructive. Pair the adb server with one wireless endpoint; addr names the pairing port, which differs from the connect port, and code is the six-to-eight-digit code the device shows.
+- `adb_manager_connect_device`: destructive. Register one wireless endpoint with the adb server and connect to it; the endpoint is the host:port the mDNS discovery reveals.
+- `adb_manager_disconnect_device`: destructive. Drop one wireless endpoint the adb server has registered.
+- `adb_manager_mdns_services`: read. List the mDNS services the adb server has discovered, each with its service name, transport and connect address.
