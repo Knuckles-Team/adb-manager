@@ -32,12 +32,12 @@ Independent test: the bound tests of `CONN-ADB-MANAGER-R001` and `CONN-ADB-MANAG
 
 ### User Story 2 - Roll device data up and guard the destructive end (Priority: P1)
 
-The user is the platform operator. The outcome is device, package, probe and observation records that reach the core ontology, the four destructive operations confirmed through the SDK guard, and host files read or written only under one configured host directory.
+The user is the platform operator. The outcome is device, package, probe and observation records that reach the core ontology, every write-verb operation confirmed through the SDK guard, and host files read or written only under one configured host directory.
 
 **Acceptance scenarios**
 
 1. **Given** the source declaration is loaded, **When** the runner reads it, **Then** every declared class reaches the core namespace and every package record names the device it is installed on.
-2. **Given** a caller invokes shell, uninstall, clear or reboot, **When** the SDK serves the call, **Then** the guard asks the caller to confirm before the device is touched.
+2. **Given** a caller invokes any write-verb operation, **When** the SDK serves the call, **Then** the guard asks the caller to confirm before the device or the host is touched.
 3. **Given** a caller names a host path outside the host root, **When** a screencap, pull, push or install runs, **Then** the connector refuses with `HOST_PATH_OUTSIDE_ROOT` before adb runs.
 
 Independent test: the bound tests of `CONN-ADB-MANAGER-R003`, `CONN-ADB-MANAGER-R004` and `CONN-ADB-MANAGER-R005`.
@@ -47,7 +47,7 @@ Independent test: the bound tests of `CONN-ADB-MANAGER-R003`, `CONN-ADB-MANAGER-
 - **FR-001**: One tool per recorded operation, named by the SDK (`CONN-ADB-MANAGER-R001`).
 - **FR-002**: The adb CLI is the only transport, wrapped as fixed argv with detached stdin, a bound and validated serials (`CONN-ADB-MANAGER-R002`).
 - **FR-003**: Declared sources roll up to the core ontology (`CONN-ADB-MANAGER-R003`).
-- **FR-004**: Destructive operations, including the free-form device shell, confirm through the SDK guard (`CONN-ADB-MANAGER-R004`).
+- **FR-004**: Every write-verb operation, including the free-form device shell, confirms through the SDK guard; the effect follows the verb (`CONN-ADB-MANAGER-R004`).
 - **FR-005**: Every host path a tool reads or writes stays under one configured host directory (`CONN-ADB-MANAGER-R005`).
 
 ## Success Criteria
@@ -55,7 +55,7 @@ Independent test: the bound tests of `CONN-ADB-MANAGER-R003`, `CONN-ADB-MANAGER-
 - **SC-001**: The served catalog holds exactly one tool per operation and the parity test passes (`CONN-ADB-MANAGER-R001`).
 - **SC-002**: No adb call runs through a shell string or past its bound (`CONN-ADB-MANAGER-R002`).
 - **SC-003**: Every declared class reaches the core namespace (`CONN-ADB-MANAGER-R003`).
-- **SC-004**: Exactly four operations are declared destructive (`CONN-ADB-MANAGER-R004`).
+- **SC-004**: Every write-verb operation is declared destructive and every read carries no declaration (`CONN-ADB-MANAGER-R004`).
 - **SC-005**: No host path outside the host root reaches an adb call (`CONN-ADB-MANAGER-R005`).
 
 ## Edge Cases
