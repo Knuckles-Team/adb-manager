@@ -105,7 +105,22 @@ OPERATIONS = (
     ("reboot_device", {"serial": SERIAL}, ("run", ("-s", SERIAL, "reboot"), {})),
 )
 
-DESTRUCTIVE = ("shell", "uninstall_package", "clear_app_data", "reboot_device")
+DESTRUCTIVE = (
+    "screencap",
+    "pull_file",
+    "shell",
+    "input_tap",
+    "input_swipe",
+    "input_text",
+    "keyevent",
+    "install_apk",
+    "push_file",
+    "pm_disable",
+    "pm_enable",
+    "uninstall_package",
+    "clear_app_data",
+    "reboot_device",
+)
 
 
 def _fake_adb() -> MagicMock:

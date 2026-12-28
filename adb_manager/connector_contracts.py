@@ -15,6 +15,20 @@ from scion_sdk.surface_contracts import (
     ToolUseContract,
 )
 
+#: Row: CONN-ADB-MANAGER-R004 (as amended 2026-12-28): the effect follows
+#: the verb. The connector-effects gate reads this table itself: every read
+#: of the served surface is declared here, and every write-verb operation
+#: carries the SDK's destructive declaration on its method instead.
+EFFECTS = {
+    "adb_manager_list_devices": "read",
+    "adb_manager_get_props": "read",
+    "adb_manager_list_packages": "read",
+    "adb_manager_get_package_info": "read",
+    "adb_manager_logcat_tail": "read",
+    "adb_manager_disk_usage": "read",
+    "adb_manager_battery_state": "read",
+}
+
 CONTRACTS = (
     ToolUseContract(
         "adb-manager-inventory",
