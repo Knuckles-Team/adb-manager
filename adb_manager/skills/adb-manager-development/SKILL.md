@@ -10,7 +10,7 @@ tags: [adb-manager, development, connector, test, gates]
 tier: repository
 metadata:
   author: Knuckles-Team
-  version: '0.2.0'
+  version: '0.3.0'
 ---
 
 # adb-manager development
