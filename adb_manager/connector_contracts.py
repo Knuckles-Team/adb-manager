@@ -92,7 +92,7 @@ CONTRACTS = (
             ToolStep(
                 "adb_manager_screencap",
                 params=("serial",),
-                result=("bytes",),
+                result=("bytes", "mime", "magic_valid"),
                 refusals=(
                     Refusal(
                         "DEVICE_NOT_FOUND",
@@ -101,6 +101,10 @@ CONTRACTS = (
                     Refusal(
                         "DEVICE_NOT_READY",
                         "the device is attached but not in the ready state",
+                    ),
+                    Refusal(
+                        "CORRUPT_CAPTURE",
+                        "the capture stream is not a PNG: its magic or IEND tail is missing",
                     ),
                     Refusal(
                         "DEST_UNWRITABLE", "the destination host path cannot be written"

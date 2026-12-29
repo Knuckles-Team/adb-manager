@@ -9,6 +9,7 @@ through :mod:`adb_manager.adb_cli`.
 
 import base64
 import os
+import tempfile
 from pathlib import Path
 from typing import Any
 
@@ -45,6 +46,16 @@ INSTALL_TIMEOUT = 300.0
 #: The seconds a partition write or a recovery sideload may run; both
 #: stream whole images and outlast a read, like an APK install.
 IMAGE_TIMEOUT = 600.0
+
+#: The device path the framebuffer capture is written to before the pull;
+#: a fixed path keeps the argv deterministic and the next capture
+#: overwrites it, so a failed cleanup never piles up device files.
+SCREENCAP_DEVICE_PATH = "/sdcard/adb-manager-screencap.png"
+
+#: The signature every PNG carries and the closing chunk a valid capture
+#: must end with; a stream missing either is a corrupt capture.
+PNG_MAGIC = b"\x89PNG\r\n\x1a\n"
+PNG_IEND = b"\x00\x00\x00\x00IEND\xae\x42\x60\x82"
 
 
 class Api:
@@ -94,23 +105,64 @@ class Api:
 
     @destructive_operation
     def screencap(self, serial: str, dest: str | None = None) -> dict[str, Any]:
-        """POST /inventory/devices/{serial}/screencap: Capture the framebuffer as PNG; dest writes the image to that host path instead of returning base64."""
-        self._adb.require_serial(serial)
+        """POST /inventory/devices/{serial}/screencap: Capture the framebuffer as PNG through the device and adb pull, refusing a stream that is not a PNG; dest writes the image to that host path instead of returning base64."""
         path = self._host_path(dest) if dest else None
-        png = self._adb.run_bytes("-s", serial, "exec-out", "screencap", "-p")
+        self._adb.require_serial(serial)
         if path is not None:
             try:
                 path.parent.mkdir(parents=True, exist_ok=True)
-                path.write_bytes(png)
             except OSError as exc:
                 raise AdbError(
                     "DEST_UNWRITABLE", f"cannot write {dest}: {exc}"
                 ) from exc
-            return {"path": str(path), "bytes": len(png), "mime": "image/png"}
+            target = path
+        else:
+            try:
+                handle, staged = tempfile.mkstemp(
+                    prefix=".screencap-", suffix=".png", dir=self._host_root
+                )
+            except OSError as exc:
+                raise AdbError(
+                    "DEST_UNWRITABLE", f"cannot stage the capture: {exc}"
+                ) from exc
+            os.close(handle)
+            target = Path(staged)
+        self._adb.run("-s", serial, "shell", "screencap", "-p", SCREENCAP_DEVICE_PATH)
+        self._adb.run("-s", serial, "pull", SCREENCAP_DEVICE_PATH, str(target))
+        try:
+            self._adb.run("-s", serial, "shell", "rm", SCREENCAP_DEVICE_PATH)
+        except AdbError:
+            # The device temp is cleaned on every path after the pull,
+            # including a refused capture; a failed cleanup never fails
+            # the call itself.
+            pass
+        try:
+            png = target.read_bytes()
+        except OSError as exc:
+            raise AdbError(
+                "CORRUPT_CAPTURE", f"the capture of {serial} did not land: {exc}"
+            ) from exc
+        if not png.startswith(PNG_MAGIC) or not png.endswith(PNG_IEND):
+            target.unlink(missing_ok=True)
+            raise AdbError(
+                "CORRUPT_CAPTURE",
+                f"the capture of {serial} is not a PNG: its stream lacks the "
+                "PNG magic or the IEND tail",
+            )
+        if path is None:
+            target.unlink(missing_ok=True)
+        if path is not None:
+            return {
+                "path": str(path),
+                "bytes": len(png),
+                "mime": "image/png",
+                "magic_valid": True,
+            }
         return {
             "image_base64": base64.b64encode(png).decode("ascii"),
             "bytes": len(png),
             "mime": "image/png",
+            "magic_valid": True,
         }
 
     def logcat_tail(

@@ -21,7 +21,7 @@ outside it is refused.
 - `adb_manager_get_props`: read. Read the device property table; keys narrows the getprop dump to those names.
 - `adb_manager_list_packages`: read. List installed packages; package_filter is -3 for third-party, -s for system or empty for all.
 - `adb_manager_get_package_info`: read. Read one package record: version, code, sizes, permissions and components.
-- `adb_manager_screencap`: destructive. Capture the framebuffer as PNG; dest writes the image to that host path instead of returning base64.
+- `adb_manager_screencap`: destructive. Capture the framebuffer as PNG through the device and adb pull, refusing a stream that is not a PNG; dest writes the image to that host path instead of returning base64.
 - `adb_manager_logcat_tail`: read. Read the tail of the logcat buffer; lines caps the count and filter_specs is a whitespace-separated logcat filter expression; a token that reads as an adb option is refused.
 - `adb_manager_disk_usage`: read. Read the df filesystem table of the device.
 - `adb_manager_battery_state`: read. Read the dumpsys battery record: level, health, temperature and power source.

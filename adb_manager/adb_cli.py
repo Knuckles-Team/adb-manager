@@ -428,23 +428,18 @@ class AdbCli:
 
     def run(self, *argv: str, timeout: float | None = None) -> str:
         """Run one fixed adb argv list; the text it wrote to stdout."""
-        return self._run(argv, timeout, binary=False)
+        return self._run(argv, timeout)
 
     def run_fastboot(self, *argv: str, timeout: float | None = None) -> str:
         """Run one fixed fastboot argv list; the text it wrote to stdout."""
-        return self._run(argv, timeout, binary=False, fastboot=True)
-
-    def run_bytes(self, *argv: str, timeout: float | None = None) -> bytes:
-        """Run one fixed adb argv list; the bytes it wrote to stdout."""
-        return self._run(argv, timeout, binary=True)
+        return self._run(argv, timeout, fastboot=True)
 
     def _run(
         self,
         argv: tuple[str, ...],
         timeout: float | None,
-        binary: bool,
         fastboot: bool = False,
-    ) -> Any:
+    ) -> str:
         program = (self._fastboot or "fastboot") if fastboot else self._adb
         name = "fastboot" if fastboot else "adb"
         try:
@@ -476,7 +471,7 @@ class AdbCli:
                 stderr or f"{name} exited with code {proc.returncode}",
                 stderr,
             )
-        return proc.stdout if binary else proc.stdout.decode("utf-8", "replace")
+        return proc.stdout.decode("utf-8", "replace")
 
     def devices(self) -> list[dict[str, str]]:
         """The devices the adb server sees, with their state and details."""
