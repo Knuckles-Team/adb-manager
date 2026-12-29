@@ -61,12 +61,14 @@ Declared in `adb_manager/connector_sources.py` and served as `connector://resour
 
 ## Installation
 
+The distribution is published on PyPI as `portside`; the repository, the served connector and every `ADB_MANAGER_*` setting keep the `adb-manager` name. The `adb-manager` command is an alias of `portside` and starts the same server.
+
 ```bash
-pip install "adb-manager @ git+https://github.com/Knuckles-Team/adb-manager"
-adb-manager --transport stdio
+pip install portside
+portside --transport stdio
 ```
 
-For HTTP, `adb-manager --transport streamable-http --host 0.0.0.0 --port 8000`. The connector is also published as a container image by the shared release pipeline; the image must reach an adb server that sees the devices.
+For HTTP, `portside --transport streamable-http --host 0.0.0.0 --port 8000`. From a checkout instead of PyPI: `pip install "portside @ git+https://github.com/Knuckles-Team/adb-manager"`. The connector is also published as a container image by the shared release pipeline; the image must reach an adb server that sees the devices.
 
 ## Configuration
 
