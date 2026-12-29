@@ -1,12 +1,18 @@
 """Tests of the Adb Manager client logic. SDK behavior is tested by the SDK plugin."""
 
+from pathlib import Path
 from unittest.mock import MagicMock
 
 import pytest
 from scion_sdk.mcp.destructive import is_declared_destructive
 
 from adb_manager.adb_cli import SIDELOAD_STATES, AdbError
-from adb_manager.api_client import IMAGE_TIMEOUT, INSTALL_TIMEOUT, Api
+from adb_manager.api_client import (
+    IMAGE_TIMEOUT,
+    INSTALL_TIMEOUT,
+    SCREENCAP_DEVICE_PATH,
+    Api,
+)
 
 SERIAL = "emulator-5554"
 PKG = "com.example.app"
@@ -28,8 +34,12 @@ OPERATIONS = (
     ),
     (
         "screencap",
-        {"serial": SERIAL},
-        ("run_bytes", ("-s", SERIAL, "exec-out", "screencap", "-p"), {}),
+        {"serial": SERIAL, "dest": "capture.png"},
+        (
+            "run",
+            ("-s", SERIAL, "pull", SCREENCAP_DEVICE_PATH, "{root}/capture.png"),
+            {},
+        ),
     ),
     (
         "logcat_tail",
@@ -201,10 +211,20 @@ FASTBOOT_SERIAL = frozenset(
 )
 
 
+#: A valid capture: the PNG magic, a payload and the closing IEND chunk.
+PNG_BYTES = b"\x89PNG\r\n\x1a\npayload" + b"\x00\x00\x00\x00IEND\xae\x42\x60\x82"
+
+
+def _fake_run(*argv: str, timeout: float | None = None) -> str:
+    """The stub run for the capture: a pull stages a valid PNG at the target."""
+    if "pull" in argv:
+        Path(argv[-1]).write_bytes(PNG_BYTES)
+    return ""
+
+
 def _fake_adb() -> MagicMock:
     adb = MagicMock()
     adb.run.return_value = ""
-    adb.run_bytes.return_value = b"\x89PNG"
     adb.run_fastboot.return_value = ""
     adb.devices.return_value = []
     adb.fastboot_devices.return_value = []
@@ -226,6 +246,8 @@ def test_each_operation_calls_its_endpoint(name, arguments, expected, tmp_path):
         for token in expected[1]
     )
     adb = _fake_adb()
+    if name == "screencap":
+        adb.run.side_effect = _fake_run
     getattr(Api(adb, host_root=root), name)(**arguments)
     if name not in NO_SERIAL:
         if name in FASTBOOT_SERIAL:
@@ -236,10 +258,17 @@ def test_each_operation_calls_its_endpoint(name, arguments, expected, tmp_path):
             )
         else:
             adb.require_serial.assert_called_once_with(arguments["serial"])
-    called = getattr(adb, expected[0])
-    called.assert_called_once()
-    assert called.call_args.args == expected_argv
-    assert called.call_args.kwargs == expected[2]
+    if name == "screencap":
+        assert [call.args for call in adb.run.call_args_list] == [
+            ("-s", SERIAL, "shell", "screencap", "-p", SCREENCAP_DEVICE_PATH),
+            expected_argv,
+            ("-s", SERIAL, "shell", "rm", SCREENCAP_DEVICE_PATH),
+        ]
+    else:
+        called = getattr(adb, expected[0])
+        called.assert_called_once()
+        assert called.call_args.args == expected_argv
+        assert called.call_args.kwargs == expected[2]
 
 
 @pytest.mark.spec("CONN-ADB-MANAGER-R001")
@@ -337,7 +366,6 @@ def test_a_host_path_outside_the_root_is_refused_before_adb_runs(
         getattr(Api(adb, host_root=root), name)(serial=SERIAL, **arguments)
     assert excinfo.value.code == "HOST_PATH_OUTSIDE_ROOT"
     adb.run.assert_not_called()
-    adb.run_bytes.assert_not_called()
 
 
 @pytest.mark.spec("CONN-ADB-MANAGER-R005")

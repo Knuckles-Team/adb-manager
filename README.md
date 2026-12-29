@@ -20,7 +20,7 @@ The SDK serves one tool per `Api` method of `adb_manager/api_client.py`, named `
 | `adb_manager_get_props` | read | Read the device property table; keys narrows the getprop dump to those names. |
 | `adb_manager_list_packages` | read | List installed packages; package_filter is -3 for third-party, -s for system or empty for all. |
 | `adb_manager_get_package_info` | read | Read one package record: version, code, sizes, permissions and components. |
-| `adb_manager_screencap` | destructive | Capture the framebuffer as PNG; dest writes the image to that host path instead of returning base64. |
+| `adb_manager_screencap` | destructive | Capture the framebuffer as PNG through the device and adb pull, refusing a stream that is not a PNG; dest writes the image to that host path instead of returning base64. |
 | `adb_manager_logcat_tail` | read | Read the tail of the logcat buffer; lines caps the count and filter_specs is a whitespace-separated logcat filter expression. |
 | `adb_manager_disk_usage` | read | Read the df filesystem table of the device. |
 | `adb_manager_battery_state` | read | Read the dumpsys battery record: level, health, temperature and power source. |
@@ -61,12 +61,14 @@ Declared in `adb_manager/connector_sources.py` and served as `connector://resour
 
 ## Installation
 
+The distribution is published on PyPI as `portside`; the repository, the served connector and every `ADB_MANAGER_*` setting keep the `adb-manager` name. The `adb-manager` command is an alias of `portside` and starts the same server.
+
 ```bash
-pip install "adb-manager @ git+https://github.com/Knuckles-Team/adb-manager"
-adb-manager --transport stdio
+pip install portside
+portside --transport stdio
 ```
 
-For HTTP, `adb-manager --transport streamable-http --host 0.0.0.0 --port 8000`. The connector is also published as a container image by the shared release pipeline; the image must reach an adb server that sees the devices.
+For HTTP, `portside --transport streamable-http --host 0.0.0.0 --port 8000`. From a checkout instead of PyPI: `pip install "portside @ git+https://github.com/Knuckles-Team/adb-manager"`. The connector is also published as a container image by the shared release pipeline; the image must reach an adb server that sees the devices.
 
 ## Configuration
 

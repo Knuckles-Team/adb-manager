@@ -3,8 +3,8 @@ requires = ["setuptools>=84.0.0", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "adb-manager"
-version = "0.3.0"
+name = "portside"
+version = "0.4.0"
 description = "MCP connector for Android devices over the adb CLI."
 readme = "README.md"
 requires-python = ">=3.12, <3.15"
@@ -16,8 +16,10 @@ test = ["pytest>=9.2.0", "pytest-asyncio>=1.4.0", "pytest-timeout>=2.4.0"]
 [project.license]
 text = "MIT"
 
-# The SDK serves the declared connector: `adb-manager` starts the server.
+# The SDK serves the declared connector: `portside` starts the server and
+# `adb-manager` is its alias; the connector's fleet name stays `adb-manager`.
 [project.scripts]
+portside = "scion_sdk.cli:serve"
 adb-manager = "scion_sdk.cli:serve"
 
 # The one declared identity: the entry-point name is the fleet name.

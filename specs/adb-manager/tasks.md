@@ -10,3 +10,4 @@
 - [ ] T008 [US1] CONN-ADB-MANAGER-R008 Serve the surface through the package aggregator: keep the declaration module as the re-export, keep the served surface byte-identical and bind the differential test.
 - [x] T009 [US1] CONN-ADB-MANAGER-R009 Wireless pairing and connection management: pair, connect, disconnect and mdns services through fixed argv with endpoint and pairing-code validators, and bind the tests.
 - [x] T010 [US1] CONN-ADB-MANAGER-R010 Fastboot and recovery sideloading: list, flash, erase, boot and reboot the fastboot device and sideload the recovery zip through fixed argv with fastboot serial validation and host-root image confinement, and bind the tests.
+- [x] T011 [US1] CONN-ADB-MANAGER-R011 Binary-safe capture: rebuild screencap to write the framebuffer to a device temp file and pull it under the host root with PNG magic and IEND validation, drop the exec-out binary primitive, and bind the tests.
