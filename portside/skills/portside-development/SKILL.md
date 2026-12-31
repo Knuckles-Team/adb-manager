@@ -1,21 +1,21 @@
 ---
-name: adb-manager-development
+name: portside-development
 skill_type: skill
 domain: development
 description: >-
-  Develop, test, gate, and release the adb-manager connector. Use when changing
+  Develop, test, gate, and release the portside connector. Use when changing
   its API mappings, MCP tools, packaging, documentation, or repository gates.
 license: MIT
-tags: [adb-manager, development, connector, test, gates]
+tags: [portside, development, connector, test, gates]
 tier: repository
 metadata:
   author: Knuckles-Team
   version: '0.4.1'
 ---
 
-# adb-manager development
+# portside development
 
-This repository owns the Adb Manager transport, mappings, MCP tools and package
+This repository owns the Portside transport, mappings, MCP tools and package
 content. Shared connector contracts, authentication and transports belong to
 `scion-sdk`; admission, serving and durable graph state belong to
 their owning repositories. Keep provider credentials, endpoints and raw data
@@ -67,7 +67,7 @@ keep that path and test name in sync when changing the starter operations.
 - Keep the MCP surface aligned with `scion-sdk`.
 - Validate environment and TLS settings before provider calls.
 - Mock external provider calls in tests; never use live credentials in a local gate.
-- Keep `adb_manager/skills/` package data intact when adding skills.
+- Keep `portside/skills/` package data intact when adding skills.
 - Documentation lives under `docs/` and is published by the shared Pages
   workflow; source status records live under `specs/`.
 - The scaffold leaves `shared_theme_enabled: false` because the shared Pages

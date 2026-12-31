@@ -1,4 +1,4 @@
-"""The connector serves the scion-sdk 0.16 line (CONN-ADB-MANAGER-R006)."""
+"""The connector serves the scion-sdk 0.16 line (CONN-PORTSIDE-R006)."""
 
 from __future__ import annotations
 
@@ -22,8 +22,8 @@ def _scion_requirements(manifest: dict) -> list[str]:
     return [dep for dep in deps if dep.startswith("scion-sdk")]
 
 
-# spec: CONN-ADB-MANAGER-R006
-@pytest.mark.spec("CONN-ADB-MANAGER-R006")
+# spec: CONN-PORTSIDE-R006
+@pytest.mark.spec("CONN-PORTSIDE-R006")
 def test_the_scion_sdk_0_16_line_is_served() -> None:
     manifest = tomllib.loads((ROOT / "pyproject.toml").read_text())
     requirements = _scion_requirements(manifest)

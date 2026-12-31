@@ -1,4 +1,4 @@
-"""Tests of the fastboot and recovery sideloading tools (CONN-ADB-MANAGER-R010).
+"""Tests of the fastboot and recovery sideloading tools (CONN-PORTSIDE-R010).
 
 A fastboot device never appears in ``adb devices``, so the fastboot tools
 validate their serial against ``fastboot devices``; a sideload target is a
@@ -13,8 +13,8 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from adb_manager.adb_cli import SIDELOAD_STATES, AdbCli, AdbError, fastboot_path_from
-from adb_manager.api_client import IMAGE_TIMEOUT, Api
+from portside.adb_cli import SIDELOAD_STATES, AdbCli, AdbError, fastboot_path_from
+from portside.api_client import IMAGE_TIMEOUT, Api
 
 SERIAL = "04998c3c"
 PARTITION = "boot"
@@ -84,7 +84,7 @@ def _fake_adb() -> MagicMock:
     return adb
 
 
-@pytest.mark.spec("CONN-ADB-MANAGER-R010")
+@pytest.mark.spec("CONN-PORTSIDE-R010")
 def test_fastboot_devices_lists_the_fastboot_host(tmp_path, monkeypatch):
     log = tmp_path / "argv.log"
     monkeypatch.setenv("FAKE_ARGV_LOG", str(log))
@@ -97,7 +97,7 @@ def test_fastboot_devices_lists_the_fastboot_host(tmp_path, monkeypatch):
     assert Api(AdbCli(fastboot=empty)).fastboot_devices() == {"devices": []}
 
 
-@pytest.mark.spec("CONN-ADB-MANAGER-R010")
+@pytest.mark.spec("CONN-PORTSIDE-R010")
 @pytest.mark.parametrize(("name", "extra", "expected"), FLASH_CASES)
 def test_flash_erase_boot_and_reboot_run_one_fixed_argv(
     name, extra, expected, tmp_path
@@ -121,25 +121,25 @@ def test_flash_erase_boot_and_reboot_run_one_fixed_argv(
     assert result == {"output": ""}
 
 
-@pytest.mark.spec("CONN-ADB-MANAGER-R010")
+@pytest.mark.spec("CONN-PORTSIDE-R010")
 def test_the_fastboot_binary_comes_from_its_setting():
     assert (
         fastboot_path_from(
             {
-                "ADB_MANAGER_FASTBOOT": "/opt/fb/fastboot",
-                "ADB_MANAGER_ADB": "/opt/pt/adb",
+                "PORTSIDE_FASTBOOT": "/opt/fb/fastboot",
+                "PORTSIDE_ADB": "/opt/pt/adb",
             }
         )
         == "/opt/fb/fastboot"
     )
     assert (
-        fastboot_path_from({"ADB_MANAGER_ADB": "/opt/android/platform-tools/adb"})
+        fastboot_path_from({"PORTSIDE_ADB": "/opt/android/platform-tools/adb"})
         == "/opt/android/platform-tools/fastboot"
     )
-    assert fastboot_path_from({"ADB_MANAGER_ADB": "adb"}) == "fastboot"
+    assert fastboot_path_from({"PORTSIDE_ADB": "adb"}) == "fastboot"
     assert fastboot_path_from({}) == "fastboot"
-    cli = AdbCli.from_env({"ADB_MANAGER_ADB": "/opt/android/platform-tools/adb"})
-    with patch("adb_manager.adb_cli.subprocess.run") as run:
+    cli = AdbCli.from_env({"PORTSIDE_ADB": "/opt/android/platform-tools/adb"})
+    with patch("portside.adb_cli.subprocess.run") as run:
         run.return_value = subprocess.CompletedProcess(
             args=[], returncode=0, stdout=b""
         )
@@ -147,7 +147,7 @@ def test_the_fastboot_binary_comes_from_its_setting():
     assert run.call_args.args[0][0] == "/opt/android/platform-tools/fastboot"
 
 
-@pytest.mark.spec("CONN-ADB-MANAGER-R010")
+@pytest.mark.spec("CONN-PORTSIDE-R010")
 def test_a_bad_partition_or_reboot_mode_is_refused_before_fastboot_runs():
     adb = _fake_adb()
     api = Api(adb)
@@ -162,7 +162,7 @@ def test_a_bad_partition_or_reboot_mode_is_refused_before_fastboot_runs():
     adb.require_fastboot_serial.assert_not_called()
 
 
-@pytest.mark.spec("CONN-ADB-MANAGER-R010")
+@pytest.mark.spec("CONN-PORTSIDE-R010")
 def test_a_host_image_is_confined_and_must_exist(tmp_path):
     root = tmp_path / "root"
     root.mkdir()
@@ -192,7 +192,7 @@ def test_a_host_image_is_confined_and_must_exist(tmp_path):
     adb.require_fastboot_serial.assert_not_called()
 
 
-@pytest.mark.spec("CONN-ADB-MANAGER-R010")
+@pytest.mark.spec("CONN-PORTSIDE-R010")
 def test_a_fastboot_serial_is_validated_against_its_own_listing(tmp_path, monkeypatch):
     log = tmp_path / "argv.log"
     monkeypatch.setenv("FAKE_ARGV_LOG", str(log))
@@ -216,7 +216,7 @@ def test_a_fastboot_serial_is_validated_against_its_own_listing(tmp_path, monkey
     assert "unauthorized" in excinfo.value.message
 
 
-@pytest.mark.spec("CONN-ADB-MANAGER-R010")
+@pytest.mark.spec("CONN-PORTSIDE-R010")
 def test_sideload_streams_a_host_zip_under_the_image_bound(tmp_path):
     root = tmp_path.resolve()
     archive = root / "twrp.zip"
@@ -230,7 +230,7 @@ def test_sideload_streams_a_host_zip_under_the_image_bound(tmp_path):
     assert result == {"output": ""}
 
 
-@pytest.mark.spec("CONN-ADB-MANAGER-R010")
+@pytest.mark.spec("CONN-PORTSIDE-R010")
 def test_the_sideload_serial_gate_accepts_only_sideload_mode(tmp_path, monkeypatch):
     log = tmp_path / "argv.log"
     monkeypatch.setenv("FAKE_ARGV_LOG", str(log))

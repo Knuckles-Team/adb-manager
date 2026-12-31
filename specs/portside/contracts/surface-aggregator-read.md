@@ -1,12 +1,12 @@
 # Seam: the surface aggregator read (PIPE-GATES-R014.17)
 
 Provider: pipelines PIPE-GATES-R014.17
-Consumer: adb-manager CONN-ADB-MANAGER-R008
+Consumer: portside CONN-PORTSIDE-R008
 
 ## Wire shape
 
 The connector-surface audit's declaration reader reads
-`adb_manager/connector_contracts.py` and follows the in-package imports from
+`portside/connector_contracts.py` and follows the in-package imports from
 the declaration module, reading the declarations of every reachable
 module with the same AST rules. The package keeps the served order in
 modules inside its package and re-exports the declaration tuples from
@@ -23,7 +23,7 @@ the line.
 ## Authoritative types
 
 The reading rule: pipelines `PIPE-GATES-R014.17`. The declaration module
-and its bound differential test: adb-manager `CONN-ADB-MANAGER-R008`
+and its bound differential test: portside `CONN-PORTSIDE-R008`
 (`tests/test_surface_aggregator.py`, planned).
 
 ## Test vectors

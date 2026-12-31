@@ -5,7 +5,7 @@ from unittest.mock import patch
 
 import pytest
 
-from adb_manager.adb_cli import (
+from portside.adb_cli import (
     AdbCli,
     AdbError,
     host_root_from,
@@ -27,10 +27,10 @@ def _completed(
     )
 
 
-@pytest.mark.spec("CONN-ADB-MANAGER-R002")
+@pytest.mark.spec("CONN-PORTSIDE-R002")
 def test_run_uses_fixed_argv_with_stdin_detached():
     cli = AdbCli(adb="adb", timeout=5.0)
-    with patch("adb_manager.adb_cli.subprocess.run") as run:
+    with patch("portside.adb_cli.subprocess.run") as run:
         run.return_value = _completed(stdout=b"ok")
         assert cli.run("devices", "-l") == "ok"
     argv = run.call_args.args[0]
@@ -43,7 +43,7 @@ def test_run_uses_fixed_argv_with_stdin_detached():
 
 def test_a_nonzero_exit_raises_with_the_device_stderr():
     cli = AdbCli()
-    with patch("adb_manager.adb_cli.subprocess.run") as run:
+    with patch("portside.adb_cli.subprocess.run") as run:
         run.return_value = _completed(stderr=b"device not found", returncode=1)
         with pytest.raises(AdbError) as excinfo:
             cli.run("-s", "x", "shell", "true")
@@ -53,7 +53,7 @@ def test_a_nonzero_exit_raises_with_the_device_stderr():
 
 def test_a_timeout_raises_adb_error():
     cli = AdbCli(timeout=0.1)
-    with patch("adb_manager.adb_cli.subprocess.run") as run:
+    with patch("portside.adb_cli.subprocess.run") as run:
         run.side_effect = subprocess.TimeoutExpired(cmd="adb", timeout=0.1)
         with pytest.raises(AdbError) as excinfo:
             cli.run("devices")
@@ -67,11 +67,11 @@ def test_a_missing_adb_binary_raises_adb_error():
     assert excinfo.value.code == "ADB_NOT_FOUND"
 
 
-@pytest.mark.spec("CONN-ADB-MANAGER-R002")
+@pytest.mark.spec("CONN-PORTSIDE-R002")
 def test_require_serial_refuses_an_unknown_serial():
     cli = AdbCli()
     listing = "List of devices attached\nemulator-5554\tdevice\n"
-    with patch("adb_manager.adb_cli.subprocess.run") as run:
+    with patch("portside.adb_cli.subprocess.run") as run:
         run.return_value = _completed(stdout=listing.encode())
         with pytest.raises(AdbError) as excinfo:
             cli.require_serial("no-such-device")
@@ -81,7 +81,7 @@ def test_require_serial_refuses_an_unknown_serial():
 def test_require_serial_refuses_a_device_that_is_not_ready():
     cli = AdbCli()
     listing = "List of devices attached\nemulator-5554\toffline\n"
-    with patch("adb_manager.adb_cli.subprocess.run") as run:
+    with patch("portside.adb_cli.subprocess.run") as run:
         run.return_value = _completed(stdout=listing.encode())
         with pytest.raises(AdbError) as excinfo:
             cli.require_serial("emulator-5554")
@@ -90,8 +90,8 @@ def test_require_serial_refuses_a_device_that_is_not_ready():
 
 
 def test_from_env_selects_the_executable():
-    cli = AdbCli.from_env({"ADB_MANAGER_ADB": "/opt/android/platform-tools/adb"})
-    with patch("adb_manager.adb_cli.subprocess.run") as run:
+    cli = AdbCli.from_env({"PORTSIDE_ADB": "/opt/android/platform-tools/adb"})
+    with patch("portside.adb_cli.subprocess.run") as run:
         run.return_value = _completed()
         cli.run("version")
     assert run.call_args.args[0][0] == "/opt/android/platform-tools/adb"
@@ -151,6 +151,6 @@ def test_the_read_parsers_shape_the_device_text():
     assert battery["powered"] is True
 
 
-@pytest.mark.spec("CONN-ADB-MANAGER-R005")
+@pytest.mark.spec("CONN-PORTSIDE-R005")
 def test_the_host_root_comes_from_its_setting(tmp_path):
-    assert host_root_from({"ADB_MANAGER_HOST_ROOT": str(tmp_path)}) == tmp_path
+    assert host_root_from({"PORTSIDE_HOST_ROOT": str(tmp_path)}) == tmp_path

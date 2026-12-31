@@ -1,4 +1,4 @@
-"""MCP connector for Adb Manager."""
+"""MCP connector for Portside."""
 
 from scion_sdk.connector import Connector
 

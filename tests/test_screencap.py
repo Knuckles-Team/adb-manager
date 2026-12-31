@@ -1,4 +1,4 @@
-"""Tests of the binary-safe framebuffer capture (CONN-ADB-MANAGER-R011).
+"""Tests of the binary-safe framebuffer capture (CONN-PORTSIDE-R011).
 
 Over the TLS adb transports ``adb exec-out screencap -p`` prepends an adb
 warning line to the stream and corrupts the PNG magic, so the capture
@@ -12,8 +12,8 @@ import base64
 
 import pytest
 
-from adb_manager.adb_cli import AdbCli, AdbError
-from adb_manager.api_client import PNG_IEND, PNG_MAGIC, SCREENCAP_DEVICE_PATH, Api
+from portside.adb_cli import AdbCli, AdbError
+from portside.api_client import PNG_IEND, PNG_MAGIC, SCREENCAP_DEVICE_PATH, Api
 
 SERIAL = "04998c3c"
 
@@ -66,7 +66,7 @@ def _stub_adb(tmp_path, monkeypatch, listing: str, capture: bytes, rm_fails=Fals
     return AdbCli(adb=str(script)), log
 
 
-@pytest.mark.spec("CONN-ADB-MANAGER-R011")
+@pytest.mark.spec("CONN-PORTSIDE-R011")
 def test_screencap_captures_through_the_device_and_pulls_it(tmp_path, monkeypatch):
     cli, log = _stub_adb(tmp_path, monkeypatch, READY_LISTING, PNG_BYTES)
     result = Api(cli, host_root=tmp_path).screencap(SERIAL, dest="shots/screen.png")
@@ -86,7 +86,7 @@ def test_screencap_captures_through_the_device_and_pulls_it(tmp_path, monkeypatc
     ]
 
 
-@pytest.mark.spec("CONN-ADB-MANAGER-R011")
+@pytest.mark.spec("CONN-PORTSIDE-R011")
 def test_a_corrupt_capture_is_refused_and_no_artifact_is_left(tmp_path, monkeypatch):
     cli, log = _stub_adb(tmp_path, monkeypatch, READY_LISTING, CORRUPT_BYTES)
     with pytest.raises(AdbError) as excinfo:
@@ -98,7 +98,7 @@ def test_a_corrupt_capture_is_refused_and_no_artifact_is_left(tmp_path, monkeypa
     )
 
 
-@pytest.mark.spec("CONN-ADB-MANAGER-R011")
+@pytest.mark.spec("CONN-PORTSIDE-R011")
 def test_screencap_without_a_destination_returns_validated_base64(
     tmp_path, monkeypatch
 ):
@@ -115,7 +115,7 @@ def test_screencap_without_a_destination_returns_validated_base64(
     assert staged == []
 
 
-@pytest.mark.spec("CONN-ADB-MANAGER-R011")
+@pytest.mark.spec("CONN-PORTSIDE-R011")
 def test_the_serial_is_gated_before_the_capture(tmp_path, monkeypatch):
     cli, log = _stub_adb(tmp_path, monkeypatch, "List of devices attached\n", PNG_BYTES)
     with pytest.raises(AdbError) as excinfo:
@@ -124,7 +124,7 @@ def test_the_serial_is_gated_before_the_capture(tmp_path, monkeypatch):
     assert log.read_text().splitlines() == ["devices"]
 
 
-@pytest.mark.spec("CONN-ADB-MANAGER-R011")
+@pytest.mark.spec("CONN-PORTSIDE-R011")
 def test_the_destination_is_confined_under_the_host_root(tmp_path, monkeypatch):
     cli, log = _stub_adb(tmp_path, monkeypatch, READY_LISTING, PNG_BYTES)
     with pytest.raises(AdbError) as excinfo:
@@ -133,7 +133,7 @@ def test_the_destination_is_confined_under_the_host_root(tmp_path, monkeypatch):
     assert not log.exists()
 
 
-@pytest.mark.spec("CONN-ADB-MANAGER-R011")
+@pytest.mark.spec("CONN-PORTSIDE-R011")
 def test_the_device_temp_is_removed_best_effort(tmp_path, monkeypatch):
     cli, log = _stub_adb(tmp_path, monkeypatch, READY_LISTING, PNG_BYTES, rm_fails=True)
     result = Api(cli, host_root=tmp_path).screencap(SERIAL, dest="screen.png")

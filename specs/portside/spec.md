@@ -1,21 +1,21 @@
-# CONN-ADB-MANAGER — Adb Manager connector
+# CONN-PORTSIDE — Portside connector
 
-Part: conn.infra.adb-manager — adb-manager
+Part: conn.infra.portside — portside
 
-Owner: adb-manager.
+Owner: portside.
 
 ## Outcome
 
-The Adb Manager connector serves one MCP tool per adb operation the recorded surface names, over the adb CLI on the machine that serves it.
+The Portside connector serves one MCP tool per adb operation the recorded surface names, over the adb CLI on the machine that serves it.
 
 ## Scope
 
-In scope: the operations, the adb CLI wrapper, source mappings, prompts, skills and ontology of Adb Manager.
+In scope: the operations, the adb CLI wrapper, source mappings, prompts, skills and ontology of Portside.
 Out of scope: server start, tests of SDK behavior, version files, container files and gates (the SDK and pipelines own them).
 
 ## Why a new spec
 
-No spec in this repository owns the Adb Manager operations.
+No spec in this repository owns the Portside operations.
 
 ## User Scenarios & Testing
 
@@ -25,10 +25,10 @@ The user is an MCP client on the serving host. The outcome is the full recorded 
 
 **Acceptance scenarios**
 
-1. **Given** the connector is installed and the adb server sees a device, **When** the SDK serves it, **Then** the catalog holds one tool per recorded operation and `adb_manager_list_devices` returns the device list.
+1. **Given** the connector is installed and the adb server sees a device, **When** the SDK serves it, **Then** the catalog holds one tool per recorded operation and `portside_list_devices` returns the device list.
 2. **Given** a caller passes a malformed key event or an unknown serial, **When** the tool runs, **Then** the connector refuses with a stable code before adb runs.
 
-Independent test: the bound tests of `CONN-ADB-MANAGER-R001` and `CONN-ADB-MANAGER-R002`.
+Independent test: the bound tests of `CONN-PORTSIDE-R001` and `CONN-PORTSIDE-R002`.
 
 ### User Story 2 - Roll device data up and guard the destructive end (Priority: P1)
 
@@ -40,23 +40,23 @@ The user is the platform operator. The outcome is device, package, probe and obs
 2. **Given** a caller invokes any write-verb operation, **When** the SDK serves the call, **Then** the guard asks the caller to confirm before the device or the host is touched.
 3. **Given** a caller names a host path outside the host root, **When** a screencap, pull, push or install runs, **Then** the connector refuses with `HOST_PATH_OUTSIDE_ROOT` before adb runs.
 
-Independent test: the bound tests of `CONN-ADB-MANAGER-R003`, `CONN-ADB-MANAGER-R004` and `CONN-ADB-MANAGER-R005`.
+Independent test: the bound tests of `CONN-PORTSIDE-R003`, `CONN-PORTSIDE-R004` and `CONN-PORTSIDE-R005`.
 
 ## Requirements
 
-- **FR-001**: One tool per recorded operation, named by the SDK (`CONN-ADB-MANAGER-R001`).
-- **FR-002**: The adb CLI is the only transport, wrapped as fixed argv with detached stdin, a bound and validated serials (`CONN-ADB-MANAGER-R002`).
-- **FR-003**: Declared sources roll up to the core ontology (`CONN-ADB-MANAGER-R003`).
-- **FR-004**: Every write-verb operation, including the free-form device shell, confirms through the SDK guard; the effect follows the verb (`CONN-ADB-MANAGER-R004`).
-- **FR-005**: Every host path a tool reads or writes stays under one configured host directory (`CONN-ADB-MANAGER-R005`).
+- **FR-001**: One tool per recorded operation, named by the SDK (`CONN-PORTSIDE-R001`).
+- **FR-002**: The adb CLI is the only transport, wrapped as fixed argv with detached stdin, a bound and validated serials (`CONN-PORTSIDE-R002`).
+- **FR-003**: Declared sources roll up to the core ontology (`CONN-PORTSIDE-R003`).
+- **FR-004**: Every write-verb operation, including the free-form device shell, confirms through the SDK guard; the effect follows the verb (`CONN-PORTSIDE-R004`).
+- **FR-005**: Every host path a tool reads or writes stays under one configured host directory (`CONN-PORTSIDE-R005`).
 
 ## Success Criteria
 
-- **SC-001**: The served catalog holds exactly one tool per operation and the parity test passes (`CONN-ADB-MANAGER-R001`).
-- **SC-002**: No adb call runs through a shell string or past its bound (`CONN-ADB-MANAGER-R002`).
-- **SC-003**: Every declared class reaches the core namespace (`CONN-ADB-MANAGER-R003`).
-- **SC-004**: Every write-verb operation is declared destructive and every read carries no declaration (`CONN-ADB-MANAGER-R004`).
-- **SC-005**: No host path outside the host root reaches an adb call (`CONN-ADB-MANAGER-R005`).
+- **SC-001**: The served catalog holds exactly one tool per operation and the parity test passes (`CONN-PORTSIDE-R001`).
+- **SC-002**: No adb call runs through a shell string or past its bound (`CONN-PORTSIDE-R002`).
+- **SC-003**: Every declared class reaches the core namespace (`CONN-PORTSIDE-R003`).
+- **SC-004**: Every write-verb operation is declared destructive and every read carries no declaration (`CONN-PORTSIDE-R004`).
+- **SC-005**: No host path outside the host root reaches an adb call (`CONN-PORTSIDE-R005`).
 
 ## Edge Cases
 
@@ -71,4 +71,4 @@ Independent test: the bound tests of `CONN-ADB-MANAGER-R003`, `CONN-ADB-MANAGER-
 - The adb server on the serving host already sees the devices; the connector never starts it.
 - The fleet lockfile standard (uv.lock revision 5) applies to this repository.
 - The SDK pin `scion-sdk[mcp]>=0.15.1,<0.16` is the one the fleet connectors carry.
-- The operator sets `ADB_MANAGER_HOST_ROOT` to the directory the connector may read and write on the serving host; unset, it is the server's working directory.
+- The operator sets `PORTSIDE_HOST_ROOT` to the directory the connector may read and write on the serving host; unset, it is the server's working directory.

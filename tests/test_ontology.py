@@ -5,9 +5,9 @@ from pathlib import Path
 
 import pytest
 
-TTL = Path(__file__).resolve().parents[1] / "adb_manager/ontology/adb-manager.ttl"
+TTL = Path(__file__).resolve().parents[1] / "portside/ontology/portside.ttl"
 CORE = "https://knuckles-team.github.io/ontology/core#"
-PACK = "https://knuckles-team.github.io/ontology/connector/adb-manager#"
+PACK = "https://knuckles-team.github.io/ontology/connector/portside#"
 
 
 def _expand(term: str, prefixes: dict[str, str]) -> str:
@@ -66,7 +66,7 @@ def _reaches_core(class_name: str, supers: dict[str, set[str]]) -> bool:
     return False
 
 
-@pytest.mark.spec("CONN-ADB-MANAGER-R003")
+@pytest.mark.spec("CONN-PORTSIDE-R003")
 def test_every_class_reaches_the_core_namespace():
     classes, supers, _ = _pack()
     assert classes == {
@@ -79,7 +79,7 @@ def test_every_class_reaches_the_core_namespace():
         assert _reaches_core(class_name, supers), class_name
 
 
-@pytest.mark.spec("CONN-ADB-MANAGER-R003")
+@pytest.mark.spec("CONN-PORTSIDE-R003")
 def test_installed_on_links_packages_to_devices():
     _, _, properties = _pack()
     assert properties.get(PACK + "installedOn") == (

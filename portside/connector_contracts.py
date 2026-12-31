@@ -1,4 +1,4 @@
-"""What the Adb Manager surface declares: tool use, links, data locations and roles.
+"""What the Portside surface declares: tool use, links, data locations and roles.
 
 The SDK serves these as the `ontology://` contracts resource and answers "how
 do I do task X" from them. Every tool is called by a step and named by a link.
@@ -15,29 +15,29 @@ from scion_sdk.surface_contracts import (
     ToolUseContract,
 )
 
-#: Row: CONN-ADB-MANAGER-R004 (as amended 2026-12-28): the effect follows
+#: Row: CONN-PORTSIDE-R004 (as amended 2026-12-28): the effect follows
 #: the verb. The connector-effects gate reads this table itself: every read
 #: of the served surface is declared here, and every write-verb operation
 #: carries the SDK's destructive declaration on its method instead.
 EFFECTS = {
-    "adb_manager_list_devices": "read",
-    "adb_manager_get_props": "read",
-    "adb_manager_list_packages": "read",
-    "adb_manager_get_package_info": "read",
-    "adb_manager_logcat_tail": "read",
-    "adb_manager_disk_usage": "read",
-    "adb_manager_battery_state": "read",
-    "adb_manager_mdns_services": "read",
-    "adb_manager_fastboot_devices": "read",
+    "portside_list_devices": "read",
+    "portside_get_props": "read",
+    "portside_list_packages": "read",
+    "portside_get_package_info": "read",
+    "portside_logcat_tail": "read",
+    "portside_disk_usage": "read",
+    "portside_battery_state": "read",
+    "portside_mdns_services": "read",
+    "portside_fastboot_devices": "read",
 }
 
 CONTRACTS = (
     ToolUseContract(
-        "adb-manager-inventory",
+        "portside-inventory",
         (
-            ToolStep("adb_manager_list_devices", params=(), result=("devices",)),
+            ToolStep("portside_list_devices", params=(), result=("devices",)),
             ToolStep(
-                "adb_manager_get_props",
+                "portside_get_props",
                 params=("serial",),
                 result=("probes",),
                 refusals=(
@@ -52,7 +52,7 @@ CONTRACTS = (
                 ),
             ),
             ToolStep(
-                "adb_manager_list_packages",
+                "portside_list_packages",
                 params=("serial",),
                 result=("packages",),
                 refusals=(
@@ -71,7 +71,7 @@ CONTRACTS = (
                 ),
             ),
             ToolStep(
-                "adb_manager_get_package_info",
+                "portside_get_package_info",
                 params=("serial", "package"),
                 result=("package",),
                 refusals=(
@@ -90,7 +90,7 @@ CONTRACTS = (
                 ),
             ),
             ToolStep(
-                "adb_manager_screencap",
+                "portside_screencap",
                 params=("serial",),
                 result=("bytes", "mime", "magic_valid"),
                 refusals=(
@@ -116,7 +116,7 @@ CONTRACTS = (
                 ),
             ),
             ToolStep(
-                "adb_manager_logcat_tail",
+                "portside_logcat_tail",
                 params=("serial",),
                 result=("text",),
                 refusals=(
@@ -135,7 +135,7 @@ CONTRACTS = (
                 ),
             ),
             ToolStep(
-                "adb_manager_disk_usage",
+                "portside_disk_usage",
                 params=("serial",),
                 result=("text",),
                 refusals=(
@@ -150,7 +150,7 @@ CONTRACTS = (
                 ),
             ),
             ToolStep(
-                "adb_manager_battery_state",
+                "portside_battery_state",
                 params=("serial",),
                 result=("observations",),
                 refusals=(
@@ -165,7 +165,7 @@ CONTRACTS = (
                 ),
             ),
             ToolStep(
-                "adb_manager_pull_file",
+                "portside_pull_file",
                 params=("serial", "remote"),
                 result=("path",),
                 refusals=(
@@ -189,10 +189,10 @@ CONTRACTS = (
         "Read the device inventory: props, packages, package info, screen, log, disk, battery and one file.",
     ),
     ToolUseContract(
-        "adb-manager-control",
+        "portside-control",
         (
             ToolStep(
-                "adb_manager_shell",
+                "portside_shell",
                 params=("serial", "command"),
                 result=("output",),
                 refusals=(
@@ -208,7 +208,7 @@ CONTRACTS = (
                 ),
             ),
             ToolStep(
-                "adb_manager_input_tap",
+                "portside_input_tap",
                 params=("serial", "x", "y"),
                 result=("output",),
                 refusals=(
@@ -223,7 +223,7 @@ CONTRACTS = (
                 ),
             ),
             ToolStep(
-                "adb_manager_input_swipe",
+                "portside_input_swipe",
                 params=("serial", "x1", "y1", "x2", "y2"),
                 result=("output",),
                 refusals=(
@@ -238,7 +238,7 @@ CONTRACTS = (
                 ),
             ),
             ToolStep(
-                "adb_manager_input_text",
+                "portside_input_text",
                 params=("serial", "text"),
                 result=("output",),
                 refusals=(
@@ -253,7 +253,7 @@ CONTRACTS = (
                 ),
             ),
             ToolStep(
-                "adb_manager_keyevent",
+                "portside_keyevent",
                 params=("serial", "key"),
                 result=("output",),
                 refusals=(
@@ -269,7 +269,7 @@ CONTRACTS = (
                 ),
             ),
             ToolStep(
-                "adb_manager_install_apk",
+                "portside_install_apk",
                 params=("serial", "path"),
                 result=("output",),
                 refusals=(
@@ -289,7 +289,7 @@ CONTRACTS = (
                 ),
             ),
             ToolStep(
-                "adb_manager_push_file",
+                "portside_push_file",
                 params=("serial", "local", "remote"),
                 result=("output",),
                 refusals=(
@@ -309,7 +309,7 @@ CONTRACTS = (
                 ),
             ),
             ToolStep(
-                "adb_manager_pm_disable",
+                "portside_pm_disable",
                 params=("serial", "package"),
                 result=("output",),
                 refusals=(
@@ -328,7 +328,7 @@ CONTRACTS = (
                 ),
             ),
             ToolStep(
-                "adb_manager_pm_enable",
+                "portside_pm_enable",
                 params=("serial", "package"),
                 result=("output",),
                 refusals=(
@@ -347,7 +347,7 @@ CONTRACTS = (
                 ),
             ),
             ToolStep(
-                "adb_manager_uninstall_package",
+                "portside_uninstall_package",
                 params=("serial", "package"),
                 result=("output",),
                 refusals=(
@@ -366,7 +366,7 @@ CONTRACTS = (
                 ),
             ),
             ToolStep(
-                "adb_manager_clear_app_data",
+                "portside_clear_app_data",
                 params=("serial", "package"),
                 result=("output",),
                 refusals=(
@@ -385,7 +385,7 @@ CONTRACTS = (
                 ),
             ),
             ToolStep(
-                "adb_manager_reboot_device",
+                "portside_reboot_device",
                 params=("serial",),
                 result=("output",),
                 refusals=(
@@ -404,10 +404,10 @@ CONTRACTS = (
         "Drive the device: shell, input, install, push, pm disable and enable, and the confirmed operations; every write-verb operation confirms through the SDK guard.",
     ),
     ToolUseContract(
-        "adb-manager-pairing",
+        "portside-pairing",
         (
             ToolStep(
-                "adb_manager_pair_device",
+                "portside_pair_device",
                 params=("addr", "code"),
                 result=("output",),
                 refusals=(
@@ -422,7 +422,7 @@ CONTRACTS = (
                 ),
             ),
             ToolStep(
-                "adb_manager_connect_device",
+                "portside_connect_device",
                 params=("addr",),
                 result=("output",),
                 refusals=(
@@ -433,7 +433,7 @@ CONTRACTS = (
                 ),
             ),
             ToolStep(
-                "adb_manager_disconnect_device",
+                "portside_disconnect_device",
                 params=("addr",),
                 result=("output",),
                 refusals=(
@@ -443,16 +443,16 @@ CONTRACTS = (
                     ),
                 ),
             ),
-            ToolStep("adb_manager_mdns_services", params=(), result=("services",)),
+            ToolStep("portside_mdns_services", params=(), result=("services",)),
         ),
         "Pair, connect and disconnect wireless endpoints and read the mDNS discovery the adb server holds.",
     ),
     ToolUseContract(
-        "adb-manager-fastboot",
+        "portside-fastboot",
         (
-            ToolStep("adb_manager_fastboot_devices", params=(), result=("devices",)),
+            ToolStep("portside_fastboot_devices", params=(), result=("devices",)),
             ToolStep(
-                "adb_manager_fastboot_flash",
+                "portside_fastboot_flash",
                 params=("serial", "partition", "image_path"),
                 result=("output",),
                 refusals=(
@@ -473,7 +473,7 @@ CONTRACTS = (
                 ),
             ),
             ToolStep(
-                "adb_manager_fastboot_erase",
+                "portside_fastboot_erase",
                 params=("serial", "partition"),
                 result=("output",),
                 refusals=(
@@ -489,7 +489,7 @@ CONTRACTS = (
                 ),
             ),
             ToolStep(
-                "adb_manager_fastboot_boot",
+                "portside_fastboot_boot",
                 params=("serial", "image_path"),
                 result=("output",),
                 refusals=(
@@ -509,7 +509,7 @@ CONTRACTS = (
                 ),
             ),
             ToolStep(
-                "adb_manager_fastboot_reboot",
+                "portside_fastboot_reboot",
                 params=("serial",),
                 result=("output",),
                 refusals=(
@@ -527,7 +527,7 @@ CONTRACTS = (
                 ),
             ),
             ToolStep(
-                "adb_manager_sideload",
+                "portside_sideload",
                 params=("serial", "zip_path"),
                 result=("output",),
                 refusals=(
@@ -552,92 +552,92 @@ CONTRACTS = (
 )
 LINKS = (
     SurfaceLink(
-        "adb-manager-inventory",
+        "portside-inventory",
         tools=(
-            "adb_manager_list_devices",
-            "adb_manager_get_props",
-            "adb_manager_list_packages",
-            "adb_manager_get_package_info",
-            "adb_manager_screencap",
-            "adb_manager_logcat_tail",
-            "adb_manager_disk_usage",
-            "adb_manager_battery_state",
-            "adb_manager_pull_file",
+            "portside_list_devices",
+            "portside_get_props",
+            "portside_list_packages",
+            "portside_get_package_info",
+            "portside_screencap",
+            "portside_logcat_tail",
+            "portside_disk_usage",
+            "portside_battery_state",
+            "portside_pull_file",
         ),
-        prompts=("adb-manager-operator", "adb-manager-steward"),
-        skills=("adb-manager-operations",),
+        prompts=("portside-operator", "portside-steward"),
+        skills=("portside-operations",),
     ),
     SurfaceLink(
-        "adb-manager-control",
+        "portside-control",
         tools=(
-            "adb_manager_shell",
-            "adb_manager_input_tap",
-            "adb_manager_input_swipe",
-            "adb_manager_input_text",
-            "adb_manager_keyevent",
-            "adb_manager_install_apk",
-            "adb_manager_push_file",
-            "adb_manager_pm_disable",
-            "adb_manager_pm_enable",
-            "adb_manager_uninstall_package",
-            "adb_manager_clear_app_data",
-            "adb_manager_reboot_device",
+            "portside_shell",
+            "portside_input_tap",
+            "portside_input_swipe",
+            "portside_input_text",
+            "portside_keyevent",
+            "portside_install_apk",
+            "portside_push_file",
+            "portside_pm_disable",
+            "portside_pm_enable",
+            "portside_uninstall_package",
+            "portside_clear_app_data",
+            "portside_reboot_device",
         ),
-        prompts=("adb-manager-operator", "adb-manager-steward"),
-        skills=("adb-manager-operations",),
+        prompts=("portside-operator", "portside-steward"),
+        skills=("portside-operations",),
     ),
     SurfaceLink(
-        "adb-manager-pairing",
+        "portside-pairing",
         tools=(
-            "adb_manager_pair_device",
-            "adb_manager_connect_device",
-            "adb_manager_disconnect_device",
-            "adb_manager_mdns_services",
+            "portside_pair_device",
+            "portside_connect_device",
+            "portside_disconnect_device",
+            "portside_mdns_services",
         ),
-        prompts=("adb-manager-operator", "adb-manager-steward"),
-        skills=("adb-manager-operations",),
+        prompts=("portside-operator", "portside-steward"),
+        skills=("portside-operations",),
     ),
     SurfaceLink(
-        "adb-manager-fastboot",
+        "portside-fastboot",
         tools=(
-            "adb_manager_fastboot_devices",
-            "adb_manager_fastboot_flash",
-            "adb_manager_fastboot_erase",
-            "adb_manager_fastboot_boot",
-            "adb_manager_fastboot_reboot",
-            "adb_manager_sideload",
+            "portside_fastboot_devices",
+            "portside_fastboot_flash",
+            "portside_fastboot_erase",
+            "portside_fastboot_boot",
+            "portside_fastboot_reboot",
+            "portside_sideload",
         ),
-        prompts=("adb-manager-operator", "adb-manager-steward"),
-        skills=("adb-manager-operations",),
+        prompts=("portside-operator", "portside-steward"),
+        skills=("portside-operations",),
     ),
 )
 LOCATIONS = (
     DataLocation(
-        "adb-manager-devices",
+        "portside-devices",
         ("AndroidDevice",),
         "adb-server",
-        "adb_manager_list_devices",
+        "portside_list_devices",
         federation_key="serial",
     ),
     DataLocation(
-        "adb-manager-packages",
+        "portside-packages",
         ("AppPackage",),
         "adb-server",
-        "adb_manager_list_packages",
+        "portside_list_packages",
         federation_key="package",
     ),
     DataLocation(
-        "adb-manager-probes",
+        "portside-probes",
         ("DeviceProbe",),
         "adb-server",
-        "adb_manager_get_props",
+        "portside_get_props",
         federation_key="serial",
     ),
     DataLocation(
-        "adb-manager-observations",
+        "portside-observations",
         ("DeviceObservation",),
         "adb-server",
-        "adb_manager_battery_state",
+        "portside_battery_state",
         federation_key="serial",
     ),
 )
@@ -645,10 +645,10 @@ ROLES = (
     BusinessRole(
         "steward",
         tasks=(
-            "adb-manager-inventory",
-            "adb-manager-control",
-            "adb-manager-pairing",
-            "adb-manager-fastboot",
+            "portside-inventory",
+            "portside-control",
+            "portside-pairing",
+            "portside-fastboot",
         ),
     ),
 )

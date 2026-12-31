@@ -1,4 +1,4 @@
-# Adb Manager connector constitution
+# Portside connector constitution
 
 This connector inherits the [organization constitution](https://github.com/Knuckles-Team/pipelines/blob/main/.specify/memory/constitution.md) version 1.0.0. Every article of that constitution applies here. This file adds only the rules of this connector.
 
@@ -14,11 +14,11 @@ This connector inherits the [organization constitution](https://github.com/Knuck
 
 ### R-I. One external system
 
-This connector wraps Adb Manager and nothing else. Shared helpers, domain maths and stores belong to their owners.
+This connector wraps Portside and nothing else. Shared helpers, domain maths and stores belong to their owners.
 
 **Enforced by:** `connector-surface-audit` and `sdk-conformance` in pipelines.
 
-**Plan check:** Does the change touch only the calls, mappings and tools of Adb Manager?
+**Plan check:** Does the change touch only the calls, mappings and tools of Portside?
 
 ### R-II. One tool per API operation
 

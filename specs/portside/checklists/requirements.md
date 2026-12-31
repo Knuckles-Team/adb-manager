@@ -1,4 +1,4 @@
-# CONN-ADB-MANAGER — Requirements quality checklist
+# CONN-PORTSIDE — Requirements quality checklist
 
 Fill this before landing. Check an item only when the spec text satisfies it; an unchecked item blocks landing.
 

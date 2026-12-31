@@ -1,10 +1,10 @@
-"""The Adb Manager operations, generated from adb-surface.json. The SDK serves one MCP tool per public method.
+"""The Portside operations, generated from adb-surface.json. The SDK serves one MCP tool per public method.
 
 The verb in each docstring sets the tool's risk class: GET is read-only,
 and every write-verb method (PUT, POST, DELETE) carries the destructive
 declaration, so the SDK asks the caller to confirm before it runs and the
 served effect follows the verb. Every method runs one fixed adb argv list
-through :mod:`adb_manager.adb_cli`.
+through :mod:`portside.adb_cli`.
 """
 
 import base64
@@ -50,7 +50,7 @@ IMAGE_TIMEOUT = 600.0
 #: The device path the framebuffer capture is written to before the pull;
 #: a fixed path keeps the argv deterministic and the next capture
 #: overwrites it, so a failed cleanup never piles up device files.
-SCREENCAP_DEVICE_PATH = "/sdcard/adb-manager-screencap.png"
+SCREENCAP_DEVICE_PATH = "/sdcard/portside-screencap.png"
 
 #: The signature every PNG carries and the closing chunk a valid capture
 #: must end with; a stream missing either is a corrupt capture.
@@ -59,7 +59,7 @@ PNG_IEND = b"\x00\x00\x00\x00IEND\xae\x42\x60\x82"
 
 
 class Api:
-    """One method per Adb Manager operation."""
+    """One method per Portside operation."""
 
     def __init__(
         self, adb: AdbCli | None = None, host_root: Path | None = None

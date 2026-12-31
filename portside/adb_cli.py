@@ -98,8 +98,8 @@ def confine_host_path(root: Path, value: str) -> Path:
 
 
 def host_root_from(environ: Mapping[str, str]) -> Path:
-    """The host directory every host path stays under: ``ADB_MANAGER_HOST_ROOT``, else the working directory."""
-    return Path(environ.get("ADB_MANAGER_HOST_ROOT") or Path.cwd())
+    """The host directory every host path stays under: ``PORTSIDE_HOST_ROOT``, else the working directory."""
+    return Path(environ.get("PORTSIDE_HOST_ROOT") or Path.cwd())
 
 
 def validate_package(package: str) -> str:
@@ -170,17 +170,17 @@ def validate_fastboot_reboot_mode(mode: str | None) -> str | None:
 
 
 def fastboot_path_from(environ: Mapping[str, str]) -> str:
-    """The fastboot executable: ``ADB_MANAGER_FASTBOOT``, else the dirname of ``ADB_MANAGER_ADB``, else ``fastboot`` on ``PATH``.
+    """The fastboot executable: ``PORTSIDE_FASTBOOT``, else the dirname of ``PORTSIDE_ADB``, else ``fastboot`` on ``PATH``.
 
     fastboot ships beside adb in the platform-tools, so the adb directory
     is the default home; when neither setting names a directory the bare
     ``fastboot`` on ``PATH`` is the answer, and a run that finds no such
     binary refuses with its own code.
     """
-    override = environ.get("ADB_MANAGER_FASTBOOT")
+    override = environ.get("PORTSIDE_FASTBOOT")
     if override:
         return override
-    adb = environ.get("ADB_MANAGER_ADB")
+    adb = environ.get("PORTSIDE_ADB")
     if adb:
         parent = Path(adb).parent
         if str(parent) not in (".", ""):
@@ -419,10 +419,10 @@ class AdbCli:
 
     @classmethod
     def from_env(cls, environ: Mapping[str, str] = os.environ) -> AdbCli:
-        """The client the settings declare: ``ADB_MANAGER_ADB``, ``ADB_MANAGER_FASTBOOT``, ``ADB_MANAGER_TIMEOUT``."""
+        """The client the settings declare: ``PORTSIDE_ADB``, ``PORTSIDE_FASTBOOT``, ``PORTSIDE_TIMEOUT``."""
         return cls(
-            adb=environ.get("ADB_MANAGER_ADB") or "adb",
-            timeout=_env_timeout(environ.get("ADB_MANAGER_TIMEOUT")),
+            adb=environ.get("PORTSIDE_ADB") or "adb",
+            timeout=_env_timeout(environ.get("PORTSIDE_TIMEOUT")),
             fastboot=fastboot_path_from(environ),
         )
 

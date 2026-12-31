@@ -1,4 +1,4 @@
-"""Tests of the wireless pairing and connection tools (CONN-ADB-MANAGER-R009).
+"""Tests of the wireless pairing and connection tools (CONN-PORTSIDE-R009).
 
 Registration precedes any visible device, so these operations carry no serial
 check and no host path; the endpoint and the pairing code are validated
@@ -11,12 +11,12 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from adb_manager.adb_cli import (
+from portside.adb_cli import (
     AdbError,
     validate_endpoint,
     validate_pairing_code,
 )
-from adb_manager.api_client import Api
+from portside.api_client import Api
 
 ADDR = "192.0.2.10:41123"
 PAIR_ADDR = "192.0.2.10:37003"
@@ -70,7 +70,7 @@ def _fake_adb() -> MagicMock:
     return adb
 
 
-@pytest.mark.spec("CONN-ADB-MANAGER-R009")
+@pytest.mark.spec("CONN-PORTSIDE-R009")
 @pytest.mark.parametrize(("name", "arguments", "argv"), REGISTRATION)
 def test_pair_connect_and_disconnect_run_one_fixed_argv(name, arguments, argv):
     adb = _fake_adb()
@@ -80,7 +80,7 @@ def test_pair_connect_and_disconnect_run_one_fixed_argv(name, arguments, argv):
     assert result == {"output": ""}
 
 
-@pytest.mark.spec("CONN-ADB-MANAGER-R009")
+@pytest.mark.spec("CONN-PORTSIDE-R009")
 @pytest.mark.parametrize(("name", "arguments", "argv"), REGISTRATION)
 def test_registration_needs_no_serial_and_no_host_path(name, arguments, argv):
     # The adb server sees zero devices: registration still runs, and it never
@@ -94,7 +94,7 @@ def test_registration_needs_no_serial_and_no_host_path(name, arguments, argv):
     assert parameters == set(arguments)
 
 
-@pytest.mark.spec("CONN-ADB-MANAGER-R009")
+@pytest.mark.spec("CONN-PORTSIDE-R009")
 def test_mdns_services_parses_the_discovery_listing():
     adb = _fake_adb()
     adb.run.return_value = LISTING
@@ -116,7 +116,7 @@ def test_mdns_services_parses_the_discovery_listing():
     }
 
 
-@pytest.mark.spec("CONN-ADB-MANAGER-R009")
+@pytest.mark.spec("CONN-PORTSIDE-R009")
 @pytest.mark.parametrize("listing", ("", "List of discovered mdns services\n", "\n"))
 def test_mdns_services_answers_an_empty_listing(listing):
     adb = _fake_adb()
@@ -124,7 +124,7 @@ def test_mdns_services_answers_an_empty_listing(listing):
     assert Api(adb).mdns_services() == {"services": []}
 
 
-@pytest.mark.spec("CONN-ADB-MANAGER-R009")
+@pytest.mark.spec("CONN-PORTSIDE-R009")
 @pytest.mark.parametrize("addr", BAD_ENDPOINTS)
 def test_a_bad_endpoint_is_refused_before_adb_runs(addr):
     adb = _fake_adb()
@@ -134,7 +134,7 @@ def test_a_bad_endpoint_is_refused_before_adb_runs(addr):
     adb.run.assert_not_called()
 
 
-@pytest.mark.spec("CONN-ADB-MANAGER-R009")
+@pytest.mark.spec("CONN-PORTSIDE-R009")
 @pytest.mark.parametrize("code", BAD_PAIRING_CODES)
 def test_a_bad_pairing_code_is_refused_before_adb_runs(code):
     adb = _fake_adb()
@@ -144,7 +144,7 @@ def test_a_bad_pairing_code_is_refused_before_adb_runs(code):
     adb.run.assert_not_called()
 
 
-@pytest.mark.spec("CONN-ADB-MANAGER-R009")
+@pytest.mark.spec("CONN-PORTSIDE-R009")
 @pytest.mark.parametrize(
     "addr",
     (
@@ -159,7 +159,7 @@ def test_the_endpoint_validator_passes_the_shapes_adb_serves(addr):
     assert validate_endpoint(addr) == addr
 
 
-@pytest.mark.spec("CONN-ADB-MANAGER-R009")
+@pytest.mark.spec("CONN-PORTSIDE-R009")
 def test_the_pairing_code_passes_when_it_is_six_to_eight_digits():
     assert validate_pairing_code("123456") == "123456"
     assert validate_pairing_code("12345678") == "12345678"

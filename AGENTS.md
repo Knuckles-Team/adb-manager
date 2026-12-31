@@ -1,4 +1,4 @@
-# adb-manager
+# Portside
 
 ## Spec-driven development
 
@@ -20,8 +20,8 @@ Never write code for a row that is not SPECIFIED in this repository's `specs/`. 
 
 ## Connector
 
-Adb Manager connector. The operations are the methods of `adb_manager/api_client.py`; the SDK
-serves one tool per method. `adb_manager/auth.py` builds the client, `adb_manager/connector_sources.py`
+Portside connector. The operations are the methods of `portside/api_client.py`; the SDK
+serves one tool per method. `portside/auth.py` builds the client, `portside/connector_sources.py`
 declares the data sources. Everything else is an SDK component or a shared pipelines file.
 
 ## Release
@@ -36,7 +36,7 @@ fails when the tag differs from the package version or the version is already on
 2. Merge the bump PR.
 3. At the merged commit, check `git show <commit>:pyproject.toml` carries the intended
    version and that it is unpublished:
-   `curl -s -o /dev/null -w '%{http_code}' https://pypi.org/pypi/adb-manager/X.Y.Z/json` must print `404`.
+   `curl -s -o /dev/null -w '%{http_code}' https://pypi.org/pypi/portside/X.Y.Z/json` must print `404`.
 4. Only then push the tag `vX.Y.Z` on that commit.
 5. Confirm the wheel and sdist are on PyPI.
 6. Tag on the wrong commit and nothing published: delete the tag and re-tag. Anything

@@ -1,4 +1,4 @@
-"""Tests of the Adb Manager client logic. SDK behavior is tested by the SDK plugin."""
+"""Tests of the Portside client logic. SDK behavior is tested by the SDK plugin."""
 
 from pathlib import Path
 from unittest.mock import MagicMock
@@ -6,8 +6,8 @@ from unittest.mock import MagicMock
 import pytest
 from scion_sdk.mcp.destructive import is_declared_destructive
 
-from adb_manager.adb_cli import SIDELOAD_STATES, AdbError
-from adb_manager.api_client import (
+from portside.adb_cli import SIDELOAD_STATES, AdbError
+from portside.api_client import (
     IMAGE_TIMEOUT,
     INSTALL_TIMEOUT,
     SCREENCAP_DEVICE_PATH,
@@ -232,7 +232,7 @@ def _fake_adb() -> MagicMock:
 
 
 @pytest.mark.parametrize(("name", "arguments", "expected"), OPERATIONS)
-@pytest.mark.spec("CONN-ADB-MANAGER-R001")
+@pytest.mark.spec("CONN-PORTSIDE-R001")
 def test_each_operation_calls_its_endpoint(name, arguments, expected, tmp_path):
     root = tmp_path.resolve()
     apk = root / "app.apk"
@@ -271,13 +271,13 @@ def test_each_operation_calls_its_endpoint(name, arguments, expected, tmp_path):
         assert called.call_args.kwargs == expected[2]
 
 
-@pytest.mark.spec("CONN-ADB-MANAGER-R001")
+@pytest.mark.spec("CONN-PORTSIDE-R001")
 def test_the_class_holds_one_public_method_per_operation():
     public = sorted(name for name in vars(Api) if not name.startswith("_"))
     assert public == sorted(name for name, *_ in OPERATIONS)
 
 
-@pytest.mark.spec("CONN-ADB-MANAGER-R004")
+@pytest.mark.spec("CONN-PORTSIDE-R004")
 def test_destructive_operations_are_declared():
     for name in DESTRUCTIVE:
         assert is_declared_destructive(getattr(Api, name)), name
@@ -286,7 +286,7 @@ def test_destructive_operations_are_declared():
             assert not is_declared_destructive(getattr(Api, name)), name
 
 
-@pytest.mark.spec("CONN-ADB-MANAGER-R002")
+@pytest.mark.spec("CONN-PORTSIDE-R002")
 def test_shell_and_input_text_quote_for_the_device_shell():
     adb = _fake_adb()
     api = Api(adb)
@@ -296,7 +296,7 @@ def test_shell_and_input_text_quote_for_the_device_shell():
     assert adb.run.call_args.args[-1] == "'a b'"
 
 
-@pytest.mark.spec("CONN-ADB-MANAGER-R002")
+@pytest.mark.spec("CONN-PORTSIDE-R002")
 def test_a_missing_host_file_is_refused_before_adb_runs(tmp_path):
     adb = _fake_adb()
     with pytest.raises(AdbError) as excinfo:
@@ -345,7 +345,7 @@ def test_pull_file_needs_a_remote_path():
     assert excinfo.value.code == "REMOTE_REQUIRED"
 
 
-@pytest.mark.spec("CONN-ADB-MANAGER-R005")
+@pytest.mark.spec("CONN-PORTSIDE-R005")
 @pytest.mark.parametrize(
     ("name", "arguments"),
     (
@@ -368,7 +368,7 @@ def test_a_host_path_outside_the_root_is_refused_before_adb_runs(
     adb.run.assert_not_called()
 
 
-@pytest.mark.spec("CONN-ADB-MANAGER-R005")
+@pytest.mark.spec("CONN-PORTSIDE-R005")
 def test_a_link_inside_the_root_that_leaves_it_is_refused(tmp_path):
     root = tmp_path / "root"
     root.mkdir()
@@ -383,7 +383,7 @@ def test_a_link_inside_the_root_that_leaves_it_is_refused(tmp_path):
     adb.run.assert_not_called()
 
 
-@pytest.mark.spec("CONN-ADB-MANAGER-R005")
+@pytest.mark.spec("CONN-PORTSIDE-R005")
 def test_a_relative_host_path_resolves_under_the_root(tmp_path):
     root = tmp_path.resolve()
     (root / "notes.txt").write_text("x")

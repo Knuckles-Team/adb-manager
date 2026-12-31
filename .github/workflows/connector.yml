@@ -64,7 +64,7 @@ jobs:
       release_source_epoch: ${{ inputs.release_source_epoch || '' }}
       legacy_profile: ${{ inputs.legacy_profile || false }}
       # The backward smoke derives its import module from [project].name; the
-      # portside rename decoupled that name from the adb_manager package, so the
+      # portside rename decoupled that name from the portside package, so the
       # derived module never exists and the job can only fail. Empty disables
       # the job (ci-standard.md lists backward-python as a per-connector input);
       # the floor is proven instead: 131 tests pass on Python 3.12.13 with the
